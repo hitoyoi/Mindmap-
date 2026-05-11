@@ -2,89 +2,130 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>Ultimate MindMap - Master Edition</title>
+    <title>Ultimate MindMap - Pro Design Edition</title>
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
-        /* 引入所有風格字體：包含真正的像素字體、手寫字體與現代字體 */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;900&family=Press+Start+2P&family=Caveat:wght@600&display=swap');
+        /* 引入所有風格字體 */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;900&family=Press+Start+2P&family=Caveat:wght@600&family=VT323&display=swap');
 
         :root {
-            --primary: #2563eb;
-            --surface: #ffffff;
-            --shadow: 0 4px 20px rgba(0,0,0,0.15);
-            --pattern-color: rgba(0,0,0,0.1);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --surface: rgba(255, 255, 255, 0.85); /* 毛玻璃透明度 */
+            --border: rgba(0, 0, 0, 0.08);
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+            --pattern-color: rgba(0,0,0,0.06);
+            --text-main: #334155;
+            --text-muted: #64748b;
         }
+
         body, html { 
             margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
-            font-family: -apple-system, "Inter", sans-serif;
-            background-color: #f1f5f9; 
-            transition: background-color 0.3s;
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: #f8fafc; 
+            transition: background-color 0.4s ease;
         }
 
+        /* --- 畫布與背景 --- */
         #bg-pattern { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 0; }
-        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; transition: opacity 0.3s; }
-        
-        .panel { pointer-events: auto; background: var(--surface); padding: 10px 14px; border-radius: 12px; box-shadow: var(--shadow); display: flex; gap: 8px; align-items: center; border: 1px solid #e2e8f0; }
-        #top-bar { position: absolute; top: 15px; left: 15px; flex-wrap: wrap; max-width: 90vw; }
-        
-        #side-panel { position: fixed; right: 15px; top: 70px; display: none; flex-direction: column; width: 220px; align-items: flex-start; padding: 0; overflow: hidden; }
-        .panel-header { width: 100%; background: #f8fafc; padding: 8px 0; text-align: center; cursor: move; font-size: 10px; color: #64748b; font-weight: 800; border-bottom: 1px solid #e2e8f0; user-select: none; }
-        .panel-content { padding: 12px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow-y: auto;}
-
-        .collapsible { width: 100%; }
-        .section-header { font-size:11px; color:#64748b; font-weight:800; cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; }
-        .section-header::after { content: '▼'; transition: transform 0.3s; font-size: 9px;}
-        .collapsible.collapsed .section-content-inner { display: none; }
-        .collapsible.collapsed .section-header::after { transform: rotate(-90deg); }
-        .section-content-inner { padding-top: 8px; display: flex; flex-direction: column; gap: 8px; width: 100%; }
-
-        #history-panel { position: absolute; top: 70px; left: 15px; display: none; flex-direction: column; max-height: 300px; overflow-y: auto; min-width: 200px; }
-        #bg-panel { position: absolute; bottom: 15px; right: 15px; display: flex; gap: 15px; }
-
-        button, select, input { cursor: pointer; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: white; font-size: 13px; font-weight: 600; color: #333; transition: 0.2s; }
-        input[type="text"] { cursor: text; font-weight: 400; width: 120px; }
-        button:hover { background: #f8fafc; border-color: var(--primary); }
-        .btn-primary { background: var(--primary); color: white; border: none; }
-        .btn-primary:hover { background: #1d4ed8; }
-        
-        /* 匯出選單特化樣式 */
-        .btn-export { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
-        .btn-export:hover { background: #d1fae5; }
-
-        .palette { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
-        .color-dot { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s; }
-        .color-dot:hover { transform: scale(1.2); }
-
-        .history-item { padding: 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 12px; width: 100%; text-align: left; background: none; transition: 0.2s; }
-        .history-item:hover { background: #eff6ff; color: var(--primary); }
-
-        .zen-btn { position: fixed; bottom: 15px; left: 15px; z-index: 1001; opacity: 0.3; transition: 0.3s; }
-        .zen-btn:hover { opacity: 1; }
-        body.zen-mode #ui-layer { opacity: 0; pointer-events: none; }
-        body.zen-mode .zen-btn { opacity: 0.8; }
-
         #canvas-wrapper { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; cursor: grab; z-index: 1; }
         #canvas-wrapper:active { cursor: grabbing; }
+
+        /* --- UI 疊加層 (毛玻璃風格) --- */
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; transition: opacity 0.3s; }
         
+        .panel { 
+            pointer-events: auto; 
+            background: var(--surface); 
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 8px 12px; 
+            border-radius: 14px; 
+            box-shadow: var(--shadow); 
+            display: flex; gap: 8px; align-items: center; 
+            border: 1px solid var(--border); 
+        }
+        
+        /* 頂部工具列 */
+        #top-bar { position: absolute; top: 20px; left: 20px; flex-wrap: wrap; max-width: 90vw; }
+        
+        /* 右側面板 */
+        #side-panel { position: fixed; right: 20px; top: 80px; display: none; flex-direction: column; width: 240px; align-items: flex-start; padding: 0; overflow: hidden; }
+        .panel-header { width: 100%; background: rgba(248, 250, 252, 0.9); padding: 10px 0; text-align: center; cursor: move; font-size: 11px; color: var(--text-muted); font-weight: 700; border-bottom: 1px solid var(--border); user-select: none; letter-spacing: 1px;}
+        .panel-content { padding: 16px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; max-height: 70vh; overflow-y: auto;}
+
+        /* 底部面板 */
+        #bg-panel { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 15px; }
+
+        /* 歷史紀錄與快捷鍵面板 */
+        #history-panel { position: absolute; top: 80px; left: 20px; display: none; flex-direction: column; max-height: 350px; overflow-y: auto; min-width: 260px; padding: 12px;}
+        #shortcuts-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column; width: 380px; padding: 24px; z-index: 2000; }
+
+        /* --- 摺疊區塊設計 --- */
+        .collapsible { width: 100%; }
+        .section-header { font-size:12px; color:var(--text-main); font-weight:700; cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; }
+        .section-header::after { content: '▼'; transition: transform 0.3s; font-size: 10px; color: var(--text-muted);}
+        .collapsible.collapsed .section-content-inner { display: none; }
+        .collapsible.collapsed .section-header::after { transform: rotate(-90deg); }
+        .section-content-inner { padding-top: 12px; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+        /* --- 按鈕與控制元件 --- */
+        button, select, input[type="text"] { 
+            cursor: pointer; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; 
+            background: rgba(255,255,255,0.9); font-size: 13px; font-weight: 600; color: var(--text-main); 
+            transition: all 0.2s ease; outline: none;
+        }
+        input[type="text"] { cursor: text; font-weight: 500; width: 140px; }
+        input[type="text"]::placeholder { color: #94a3b8; }
+        button:hover, select:hover { background: #f8fafc; border-color: #cbd5e1; transform: translateY(-1px); }
+        
+        .btn-primary { background: var(--primary); color: white; border: none; }
+        .btn-primary:hover { background: var(--primary-hover); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+        .btn-export { color: #059669; background: #ecfdf5; border-color: #a7f3d0; }
+        .btn-export:hover { background: #d1fae5; }
+        .btn-magic { color: #7e22ce; background: #f3e8ff; border-color: #e9d5ff; }
+        .btn-magic:hover { background: #e9d5ff; }
+        .btn-danger { color: #ef4444; background: #fef2f2; border-color: #fecaca; }
+        .btn-danger:hover { background: #fee2e2; }
+
+        .divider { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+
+        /* --- 調色盤設計 --- */
+        .palette { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+        .color-dot { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s; }
+        .color-dot:hover { transform: scale(1.2); border-color: #cbd5e1;}
+
+        /* --- 列表項目 --- */
+        .history-item-container { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding: 4px 0; }
+        .history-item-container:hover { background: #f8fafc; border-radius: 6px; }
+        .history-item { flex-grow: 1; border: none; text-align: left; padding: 8px; background: none; font-size: 13px; cursor: pointer; color: var(--text-main); }
+        .history-item:hover { color: var(--primary); transform: none; background: none;}
+        
+        .shortcut-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-main); padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+        .shortcut-key { background: #f1f5f9; padding: 2px 8px; border-radius: 6px; font-family: monospace; font-weight: bold; color: #0f172a; border: 1px solid #e2e8f0; }
+
+        /* --- 畫布元素 --- */
         .link { fill: none; stroke: #cbd5e1; stroke-width: 3px; }
-        .node rect { cursor: pointer; transition: rx 0.2s, filter 0.3s; }
+        .node rect { cursor: pointer; transition: filter 0.3s; }
         .node text { pointer-events: none; user-select: none; font-family: 'Inter', sans-serif; transition: font-family 0.3s; }
         
-        .selection-box { fill: rgba(37, 99, 235, 0.15); stroke: var(--primary); stroke-dasharray: 4px; stroke-width: 1px; pointer-events: none; }
-        .floating-input { position: absolute; border: 3px solid var(--primary); border-radius: 8px; text-align: center; outline: none; z-index: 9999; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .selection-box { fill: rgba(37, 99, 235, 0.1); stroke: var(--primary); stroke-dasharray: 4px; stroke-width: 1.5px; pointer-events: none; rx: 6px; }
+        .floating-input { position: absolute; border: 3px solid var(--primary); border-radius: 8px; text-align: center; outline: none; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
 
-        .html-memo { position: absolute; background: #fef08a; border-radius: 8px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); pointer-events: auto; display: flex; flex-direction: column; border-top: 6px solid #eab308; min-width: 150px; min-height: 100px; resize: both; overflow: auto; }
-        .html-memo-drag { height: 16px; cursor: move; margin-bottom: 8px; opacity: 0.5; background: repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.2) 2px, rgba(0,0,0,0.2) 4px); }
-        .html-memo textarea { flex-grow: 1; border: none; background: transparent; resize: none; outline: none; font-family: inherit; font-size: 14px; color: #333; line-height: 1.5; }
-        .memo-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; background: #ef4444; color: white; border-radius: 50%; border: none; cursor: pointer; display: none; font-size: 12px; font-weight: bold; }
-        .html-memo:hover .memo-del { display: block; }
-        
-        .collapsed-indicator { fill: white; stroke: #2563eb; stroke-width: 2px; cursor: pointer; pointer-events: auto;}
-        .collapsed-text { fill: #2563eb; font-size: 10px; font-weight: bold; pointer-events: none; }
+        .collapsed-indicator { fill: white; stroke: #2563eb; stroke-width: 2px; cursor: pointer; pointer-events: auto; transition: 0.2s;}
+        .collapsed-indicator:hover { transform: scale(1.2); }
+        .collapsed-text { fill: #2563eb; font-size: 11px; font-weight: bold; pointer-events: none; }
 
-        .emoji-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
-        .emoji-btn { padding: 4px; background: #f8fafc; border-radius: 6px; cursor: pointer; border: 1px solid #e2e8f0; font-size: 16px; transition: 0.2s;}
-        .emoji-btn:hover { background: #e2e8f0; transform: scale(1.1); }
+        /* --- Emoji 列 --- */
+        .emoji-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+        .emoji-btn { padding: 6px; background: #f8fafc; border-radius: 8px; cursor: pointer; border: 1px solid #e2e8f0; font-size: 16px; transition: 0.2s;}
+        .emoji-btn:hover { background: #f1f5f9; transform: scale(1.15); border-color: #cbd5e1;}
+
+        /* --- 禪模式 --- */
+        .zen-btn { position: fixed; bottom: 20px; left: 20px; z-index: 1001; opacity: 0.4; transition: 0.3s; }
+        .zen-btn:hover { opacity: 1; }
+        body.zen-mode #ui-layer { opacity: 0; pointer-events: none; }
+        body.zen-mode .zen-btn { opacity: 0.9; }
     </style>
 </head>
 <body>
@@ -120,61 +161,56 @@
 <div id="bg-pattern"></div>
 <button class="zen-btn panel" onclick="toggleZen()">🧘‍♂️ 禪模式 (F11)</button>
 
-<div id="shortcuts-modal" class="panel" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column; width: 360px; padding: 20px; z-index: 2000; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
-    <h3 style="margin:0 0 15px 0; color:#1e293b; text-align:center;">⌨️ 快捷鍵一覽</h3>
+<div id="shortcuts-modal" class="panel">
+    <h3 style="margin:0 0 16px 0; color:var(--text-main); text-align:center; font-size: 16px;">⌨️ 快捷鍵一覽</h3>
     <div style="display:flex; flex-direction:column; gap:4px; width:100%;">
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增子節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Enter</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增同層節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Tab</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增中心主題</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Shift + Enter</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增便籤 (Memo)</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">畫布按右鍵</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>展開 / 折疊</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Space (空白鍵)</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>複製節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + C</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>貼上節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + V</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>復原 (Undo)</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + Z</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>圈選多個節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + 拖曳</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>刪除節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Del / Back</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0;"><span>取消選取</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Esc</span></div>
+        <div class="shortcut-row"><span>新增子節點</span> <span class="shortcut-key">Enter</span></div>
+        <div class="shortcut-row"><span>新增同層節點</span> <span class="shortcut-key">Tab</span></div>
+        <div class="shortcut-row"><span>新增中心主題</span> <span class="shortcut-key">Shift + Enter</span></div>
+        <div class="shortcut-row"><span>展開 / 折疊</span> <span class="shortcut-key">Space (空白鍵)</span></div>
+        <div class="shortcut-row"><span>複製節點</span> <span class="shortcut-key">Cmd/Ctrl + C</span></div>
+        <div class="shortcut-row"><span>貼上節點</span> <span class="shortcut-key">Cmd/Ctrl + V</span></div>
+        <div class="shortcut-row"><span>快速拷貝 (Duplicate)</span> <span class="shortcut-key">Cmd/Ctrl + D</span></div>
+        <div class="shortcut-row"><span>復原 (Undo)</span> <span class="shortcut-key">Cmd/Ctrl + Z</span></div>
+        <div class="shortcut-row"><span>圈選多個節點</span> <span class="shortcut-key">Cmd/Ctrl + 拖曳</span></div>
+        <div class="shortcut-row"><span>刪除節點</span> <span class="shortcut-key">Del / Backspace</span></div>
+        <div class="shortcut-row"><span>取消選取</span> <span class="shortcut-key">Esc</span></div>
     </div>
-    <button onclick="toggleShortcuts()" class="btn-primary" style="margin-top:15px; width:100%;">我知道了</button>
+    <button onclick="toggleShortcuts()" class="btn-primary" style="margin-top:20px; width:100%; font-size: 14px;">我知道了</button>
 </div>
 
 <div id="ui-layer">
     <div id="top-bar" class="panel">
-        <button onclick="saveData()">💾 本地存檔</button>
-        <button onclick="toggleHistory()">📜 歷史紀錄</button>
+        <button onclick="saveData()">💾 存檔</button>
+        <button onclick="toggleHistory()">📜 紀錄</button>
         <button onclick="undo()">↩️ 復原</button>
         
-        <div style="width:1px; height:20px; background:#e2e8f0; margin:0 5px;"></div>
+        <div class="divider"></div>
         
-        <select id="exportSelect" onchange="handleExport(this.value)" class="btn-export" style="font-weight:bold;">
-            <option value="">📸 匯出選項...</option>
-            <option value="png">🖼️ 匯出 PNG (去背)</option>
-            <option value="jpg">🖼️ 匯出 JPG (含背景)</option>
-            <option value="svg">📐 匯出 SVG (向量檔)</option>
-            <option value="md">📝 匯出 Markdown 文字大綱</option>
-            <option value="json">📤 匯出 JSON 資料檔</option>
-        </select>
-        <button onclick="document.getElementById('import-file').click()" class="btn-export">📥 匯入</button>
+        <button onclick="exportSVG()" class="btn-export">📸 匯出圖片 (SVG)</button>
+        <button onclick="exportJSON()" class="btn-export">📤 匯出 JSON</button>
+        <button onclick="exportMD()" class="btn-export">📝 匯出文字</button>
+        <button onclick="document.getElementById('import-file').click()" style="color:#059669;">📥 匯入</button>
         <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importJSON(event)">
 
-        <div style="width:1px; height:20px; background:#e2e8f0; margin:0 5px;"></div>
+        <div class="divider"></div>
         <input type="text" id="searchInput" placeholder="🔍 搜尋節點..." onkeyup="searchNodes(this.value)">
-        <div style="width:1px; height:20px; background:#e2e8f0; margin:0 5px;"></div>
+        <div class="divider"></div>
 
         <button onclick="autoArrange()" class="btn-primary">✨ 重新排列</button>
-        <button onclick="applyGenerativeDesign()" style="color:#7e22ce; background:#f3e8ff;">🎨 隨機配色</button>
+        <button onclick="applyGenerativeDesign()" class="btn-magic">🎨 隨機配色</button>
         <button onclick="fitToScreen()" style="color:#0284c7;">🔍 適應畫面</button>
 
-        <div style="width:1px; height:20px; background:#e2e8f0; margin:0 5px;"></div>
+        <div class="divider"></div>
         
-        <span style="font-size:11px; font-weight:800; color:#64748b;">連線:</span>
+        <span style="font-size:12px; font-weight:700; color:var(--text-muted);">連線:</span>
         <select id="linkStyleSelect" onchange="setLinkStyle(this.value)">
             <option value="curve">平滑曲線</option>
             <option value="step">直角折線</option>
             <option value="straight">直線</option>
         </select>
 
-        <span style="font-size:11px; font-weight:800; color:#64748b; margin-left:5px;">風格:</span>
+        <span style="font-size:12px; font-weight:700; color:var(--text-muted); margin-left:4px;">風格:</span>
         <select id="mapStyleSelect" onchange="setMapStyle(this.value)">
             <option value="normal">普通風</option>
             <option value="handdrawn">手繪風</option>
@@ -186,11 +222,9 @@
             <option value="pixel">像素風</option>
             <option value="3d">立體積木</option>
             <option value="blueprint">工程藍圖</option>
-            <option value="holographic">漸層流光</option>
-            <option value="parchment">羊皮紙卷</option>
         </select>
-        
-        <button onclick="toggleShortcuts()" style="margin-left:5px; color:#475569;">⌨️ 快捷鍵</button>
+
+        <button onclick="toggleShortcuts()" style="margin-left:8px; color:var(--text-muted); border:none; background:transparent; font-size: 14px;" title="快捷鍵">⌨️</button>
     </div>
 
     <div id="history-panel" class="panel"></div>
@@ -204,7 +238,7 @@
                     <div class="emoji-bar">
                         <div class="emoji-btn" onclick="appendEmoji('💡')">💡</div>
                         <div class="emoji-btn" onclick="appendEmoji('⭐')">⭐</div>
-                        <div class="emoji-btn" onclick="appendEmoji('📌')">📌</div>
+                        <div class="emoji-btn" onclick="appendEmoji('🔥')">🔥</div>
                         <div class="emoji-btn" onclick="appendEmoji('🚀')">🚀</div>
                         <div class="emoji-btn" onclick="appendEmoji('✅')">✅</div>
                         <div class="emoji-btn" onclick="appendEmoji('❌')">❌</div>
@@ -236,7 +270,7 @@
             <div class="collapsible">
                 <div class="section-header" onclick="this.parentElement.classList.toggle('collapsed')">顏色設定</div>
                 <div class="section-content-inner">
-                    <span style="font-size:10px; color:#94a3b8; font-weight:bold;">節點色</span>
+                    <span style="font-size:11px; color:var(--text-muted); font-weight:bold;">節點色</span>
                     <div class="palette">
                         <div class="color-dot" style="background:#ef4444" onclick="updateNodes('bg', '#ef4444')"></div>
                         <div class="color-dot" style="background:#f59e0b" onclick="updateNodes('bg', '#f59e0b')"></div>
@@ -249,7 +283,7 @@
                         <div class="color-dot" style="background:#475569" onclick="updateNodes('bg', '#475569')"></div>
                         <div class="color-dot" style="background:#ffffff; border:1px solid #ccc" onclick="updateNodes('bg', '#ffffff')"></div>
                     </div>
-                    <span style="font-size:10px; color:#94a3b8; font-weight:bold;">文字色</span>
+                    <span style="font-size:11px; color:var(--text-muted); font-weight:bold; margin-top:4px;">文字色</span>
                     <div class="palette" style="gap:10px;">
                         <div class="color-dot" style="background:#ffffff; border:1px solid #ccc" onclick="updateNodes('text', '#ffffff')"></div>
                         <div class="color-dot" style="background:#475569" onclick="updateNodes('text', '#475569')"></div>
@@ -258,24 +292,24 @@
                 </div>
             </div>
 
-            <button onclick="deleteSelected()" style="color:#ef4444; margin-top:5px; width:100%;">🗑️ 刪除選取節點</button>
+            <button onclick="deleteSelected()" class="btn-danger" style="margin-top:8px; width:100%;">🗑️ 刪除選取節點</button>
         </div>
     </div>
 
     <div id="bg-panel" class="panel">
-        <div style="display:flex; align-items:center; gap:8px; border-right:1px solid #e2e8f0; padding-right:12px;">
-            <span style="font-size:11px; font-weight:800; color:#64748b;">畫布底色</span>
+        <div style="display:flex; align-items:center; gap:8px; border-right:1px solid var(--border); padding-right:16px;">
+            <span style="font-size:12px; font-weight:700; color:var(--text-main);">畫布底色</span>
             <div class="palette" style="width:auto;">
-                <div class="color-dot" style="background:#ffffff; border:1px solid #ccc; width:18px; height:18px;" onclick="setCanvasBg('#ffffff')"></div>
-                <div class="color-dot" style="background:#f1f5f9; width:18px; height:18px;" onclick="setCanvasBg('#f1f5f9')"></div>
-                <div class="color-dot" style="background:#fef3c7; width:18px; height:18px;" onclick="setCanvasBg('#fef3c7')"></div>
-                <div class="color-dot" style="background:#1e293b; width:18px; height:18px;" onclick="setCanvasBg('#1e293b')"></div>
-                <div class="color-dot" style="background:#000000; width:18px; height:18px;" onclick="setCanvasBg('#000000')"></div>
+                <div class="color-dot" style="background:#ffffff; border:1px solid #ccc; width:20px; height:20px;" onclick="setCanvasBg('#ffffff')"></div>
+                <div class="color-dot" style="background:#f1f5f9; width:20px; height:20px;" onclick="setCanvasBg('#f1f5f9')"></div>
+                <div class="color-dot" style="background:#fef3c7; width:20px; height:20px;" onclick="setCanvasBg('#fef3c7')"></div>
+                <div class="color-dot" style="background:#1e293b; width:20px; height:20px;" onclick="setCanvasBg('#1e293b')"></div>
+                <div class="color-dot" style="background:#000000; width:20px; height:20px;" onclick="setCanvasBg('#000000')"></div>
             </div>
-            <input type="color" value="#f1f5f9" onchange="setCanvasBg(this.value)" style="width:25px; height:25px; padding:0; border:none; border-radius:6px; margin-left:5px;">
+            <input type="color" value="#f1f5f9" onchange="setCanvasBg(this.value)" style="width:28px; height:28px; padding:0; border:none; border-radius:6px; margin-left:4px;" title="自訂顏色">
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:11px; font-weight:800; color:#64748b;">背景樣式</span>
+            <span style="font-size:12px; font-weight:700; color:var(--text-main);">樣式</span>
             <button onclick="setPattern('grid')">網格</button>
             <button onclick="setPattern('dot')">點狀</button>
             <button onclick="setPattern('none')">無</button>
@@ -315,6 +349,7 @@
         render(); renderMemos(); updateUI();
     };
 
+    // 拖曳面板
     const sidePanel = document.getElementById("side-panel");
     const sideHeader = document.getElementById("side-panel-header");
     let isDraggingPanel = false, pStartX, pStartY, mStartX, mStartY;
@@ -340,7 +375,7 @@
         return false;
     }
 
-    function pushUndo() { undoStack.push(JSON.stringify({mapData, memos})); if(undoStack.length > 50) undoStack.shift(); autoSaveLocal(); }
+    function pushUndo() { undoStack.push(JSON.stringify({mapData, memos})); if(undoStack.length > 50) undoStack.shift(); }
     window.undo = () => {
         if(undoStack.length > 0) {
             const state = JSON.parse(undoStack.pop()); mapData = state.mapData; memos = state.memos;
@@ -367,9 +402,10 @@
             updatePatternPosition(e.transform); updateHtmlElements();
         });
     svg.call(zoomBehavior).on("dblclick.zoom", null).call(zoomBehavior.transform, currentZoom);
-    svg.on("contextmenu", (e) => { e.preventDefault(); addMemo(e); });
+    
+    // 取消右鍵預設選單
+    document.addEventListener("contextmenu", e => { e.preventDefault(); });
 
-    // 圈選功能
     let isSelecting = false, startP = [0, 0], initialSelection = new Set();
     svg.on("mousedown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.target.tagName === 'svg') {
@@ -392,32 +428,30 @@
     });
     window.addEventListener("mouseup", () => { if (isSelecting) { isSelecting = false; selectionBox.style("display", "none"); updateUI(); } });
 
-    // --- 核心防撞與佈局系統 ---
     const measureCtx = document.getElementById("text-measure-canvas").getContext("2d");
-    const tree = d3.tree().nodeSize([85, 0]); // 寬度在後面動態計算
+    const tree = d3.tree().nodeSize([85, 0]); 
     let allD3Nodes = [], allD3Links = [];
 
-    // 精確測量文字寬度
+    // 精準寬度測量
     function computeNodeSize(d) {
         const fs = parseInt(d.data.fontSize || 14);
         const isBold = d.data.fontWeight === "bold";
         let fontFamily = "'Inter', sans-serif";
         if(currentStyle === 'handdrawn') fontFamily = "'Caveat', cursive";
-        else if(currentStyle === 'pixel') fontFamily = "'Press Start 2P', monospace";
-        else if(currentStyle === 'retro') fontFamily = "'Noto Serif TC', serif";
+        else if(currentStyle === 'pixel' || currentStyle === 'cyberpunk') fontFamily = "'Press Start 2P', monospace";
+        else if(currentStyle === 'retro' || currentStyle === 'blueprint') fontFamily = "'Noto Serif TC', serif";
         
         measureCtx.font = `${isBold ? 'bold' : 'normal'} ${fs}px ${fontFamily}`;
         const textWidth = measureCtx.measureText(d.data.name).width;
         
-        d.w = Math.max(100, textWidth + 60); // 精準寬度 + 兩側 Padding
+        d.w = Math.max(80, textWidth + 50); 
         d.h = fs + 24;
     }
 
-    // 動態水平推移防撞
     function applyDynamicSpacing(root) {
         root.eachBefore(d => {
             if(d.parent) {
-                const gap = 80; // 子節點與父節點的安全距離
+                const gap = 70; 
                 d.y = d.parent.y + (d.parent.w / 2) + gap + (d.w / 2);
             } else { d.y = 0; }
         });
@@ -465,7 +499,6 @@
         });
     }
 
-    // 完美從邊緣出發的連線
     function generateLinkPath(d) {
         const s = allD3Nodes.find(n => n.data.id === (d.source.data ? d.source.data.id : d.source.id));
         const t = allD3Nodes.find(n => n.data.id === (d.target.data ? d.target.data.id : d.target.id));
@@ -487,19 +520,6 @@
     }
 
     function updatePositionsSync() {
-        mapData.forEach(rootData => {
-            const tempRoot = d3.hierarchy(rootData, d => d._collapsed ? null : d.children);
-            const mapping = new Map(allD3Nodes.map(n => [n.data.id, n]));
-            tempRoot.descendants().forEach(d => {
-                const aD = mapping.get(d.data.id);
-                if(aD) {
-                    aD.vX = aD.y + (aD.parent ? aD.parent.cX : 0) + aD.data.offsetX;
-                    aD.vY = aD.x + (aD.parent ? aD.parent.cY : 0) + aD.data.offsetY;
-                    aD.cX = (aD.parent ? aD.parent.cX : 0) + aD.data.offsetX;
-                    aD.cY = (aD.parent ? aD.parent.cY : 0) + aD.data.offsetY;
-                }
-            });
-        });
         nodeGroup.selectAll(".node").attr("transform", d => `translate(${d.vX},${d.vY})`);
         linkGroup.selectAll(".link").attr("d", d => generateLinkPath(d));
     }
@@ -516,7 +536,6 @@
         return luma < 140 ? "#ffffff" : "#0f172a";
     }
 
-    // 主繪製函數
     function render() {
         computeLayout();
 
@@ -533,7 +552,6 @@
         if(isPixel) filterUrl = "url(#pixel-shadow)";
         if(is3D) filterUrl = "url(#hard-shadow)";
 
-        // 綁定資料，平滑過渡
         const links = linkGroup.selectAll(".link").data(allD3Links, d => d.target.data.id);
         links.exit().remove();
         links.enter().append("path").attr("class", "link").merge(links)
@@ -557,13 +575,7 @@
             .on("click", (e, d) => { e.stopPropagation(); if(e.ctrlKey || e.metaKey){ if(selectedNodes.has(d.data.id)) selectedNodes.delete(d.data.id); else selectedNodes.add(d.data.id); } else { selectedNodes.clear(); selectedNodes.add(d.data.id); } updateUI(); renderSelection(); })
             .on("dblclick", (e, d) => { e.stopPropagation(); editNode(d); })
             .call(d3.drag().on("start", (e, d) => { pushUndo(); if(!selectedNodes.has(d.data.id)){ selectedNodes.clear(); selectedNodes.add(d.data.id); updateUI(); } renderSelection(); })
-                           .on("drag", (e, d) => { 
-                               selectedNodes.forEach(id => { 
-                                   const n = allD3Nodes.find(x => x.data.id === id); 
-                                   if(n){ n.data.offsetX = (n.data.offsetX || 0) + e.dx; n.data.offsetY = (n.data.offsetY || 0) + e.dy; } 
-                               }); 
-                               updatePositionsSync(); 
-                           })
+                           .on("drag", (e, d) => { selectedNodes.forEach(id => { traverse(mapData, n => { if(n.id === id) { n.offsetX = (n.offsetX || 0) + e.dx; n.offsetY = (n.offsetY || 0) + e.dy; return true; } }); }); updatePositionsSync(); })
                            .on("end", () => { dragEnd(); autoSaveLocal(); }));
 
         nEnter.append("rect").attr("class", "node-bg"); 
@@ -609,7 +621,7 @@
                 if(isRetro) return "#3f3f46";
                 if(isPixel || is3D || isHolo) return getSafeTextColor(d.data.color);
                 if(d.data.color === '#ffffff') return '#1e293b'; 
-                return d.data.textColor || "#fff";
+                return d.data.textColor || "#ffffff";
             })
             .style("font-size", d => (d.data.fontSize || 14)+"px")
             .style("font-weight", d => d.data.fontWeight || "normal")
@@ -678,34 +690,13 @@
         input.onblur = done; input.onkeydown = e => { e.stopPropagation(); if(e.key === 'Enter') { e.preventDefault(); done(); } };
     }
 
-    // --- 匯出功能 (PNG / JPG / SVG / MD / JSON) ---
-    window.handleExport = (format) => {
-        if(!format) return;
-        document.getElementById('exportSelect').value = ""; 
-        
-        if (format === 'json') {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({mapData, memos}));
-            const a = document.createElement('a'); a.href = dataStr; a.download = `MindMap_${Date.now()}.json`; a.click();
-            return;
-        }
-
-        if (format === 'md') {
-            const generateMarkdown = (nodes, depth = 0) => {
-                let md = "";
-                nodes.forEach(n => { md += "  ".repeat(depth) + "- " + n.name + "\n"; if(n.children && n.children.length > 0) md += generateMarkdown(n.children, depth + 1); });
-                return md;
-            };
-            const mdStr = generateMarkdown(mapData);
-            const dataStr = "data:text/markdown;charset=utf-8," + encodeURIComponent(mdStr);
-            const a = document.createElement('a'); a.href = dataStr; a.download = `MindMap_${Date.now()}.md`; a.click();
-            return;
-        }
-
+    // 完美無依賴匯出 (SVG / JSON / Markdown)
+    window.exportSVG = () => {
         try {
             const svgNode = document.getElementById("mindmap-svg");
             const clone = svgNode.cloneNode(true);
             const bbox = gAll.node().getBBox();
-            const padding = 80;
+            const padding = 60;
             
             clone.setAttribute("width", bbox.width + padding*2);
             clone.setAttribute("height", bbox.height + padding*2);
@@ -722,32 +713,25 @@
             if(!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)){ source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"'); }
             source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
 
-            if (format === 'svg') {
-                const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
-                const a = document.createElement("a"); a.href = url; a.download = `MindMap_${Date.now()}.svg`; a.click();
-            } else {
-                const img = new Image();
-                const svgBlob = new Blob([source], {type: "image/svg+xml;charset=utf-8"});
-                const url = URL.createObjectURL(svgBlob);
-                img.onload = () => {
-                    const canvas = document.createElement("canvas");
-                    canvas.width = (bbox.width + padding*2) * 2; canvas.height = (bbox.height + padding*2) * 2;
-                    const ctx = canvas.getContext("2d"); ctx.scale(2, 2);
-                    
-                    if (format === 'jpg') {
-                        ctx.fillStyle = currentCanvasBg || "#f1f5f9";
-                        ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    }
-                    
-                    ctx.drawImage(img, 0, 0);
-                    URL.revokeObjectURL(url);
-                    
-                    const pngUrl = canvas.toDataURL(`image/${format==='jpg'?'jpeg':'png'}`, 1.0);
-                    const a2 = document.createElement("a"); a2.href = pngUrl; a2.download = `MindMap_${Date.now()}.${format}`; a2.click();
-                };
-                img.src = url;
-            }
-        } catch (e) { alert("圖片匯出失敗，可能含有不支援的特殊字元，請嘗試匯出 SVG 格式。"); }
+            const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+            const a = document.createElement("a"); a.href = url; a.download = `MindMap_${Date.now()}.svg`; a.click();
+        } catch(e) { alert("SVG 匯出發生錯誤！"); }
+    };
+
+    window.exportJSON = () => {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({mapData, memos}));
+        const dlAnchorElem = document.createElement('a'); dlAnchorElem.setAttribute("href", dataStr); dlAnchorElem.setAttribute("download", `MindMap_${Date.now()}.json`); dlAnchorElem.click();
+    };
+
+    window.exportMD = () => {
+        const generateMarkdown = (nodes, depth = 0) => {
+            let md = "";
+            nodes.forEach(n => { md += "  ".repeat(depth) + "- " + n.name + "\n"; if(n.children && n.children.length > 0) md += generateMarkdown(n.children, depth + 1); });
+            return md;
+        };
+        const mdStr = generateMarkdown(mapData);
+        const dataStr = "data:text/markdown;charset=utf-8," + encodeURIComponent(mdStr);
+        const a = document.createElement('a'); a.href = dataStr; a.download = `MindMap_${Date.now()}.md`; a.click();
     };
 
     window.importJSON = (event) => {
@@ -776,7 +760,6 @@
         else if(style === '3d') { setCanvasBg('#f1f5f9'); setPattern('none'); }
         else if(style === 'holographic') { setCanvasBg('#0f172a'); setPattern('none'); }
         else if(style === 'parchment') { setCanvasBg('#f4e6ce'); setPattern('none'); }
-        // 移除強制重設 shape，讓使用者在任何風格都能自由選擇直角或膠囊
         render(); autoSaveLocal();
     };
 
@@ -802,7 +785,6 @@
         remapId(clone); clone.offsetX = 0; clone.offsetY = 0; return clone;
     }
 
-    // 鍵盤操作
     document.addEventListener("keydown", (e) => {
         if(e.key === "F11") { e.preventDefault(); toggleZen(); return; }
         if(document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
@@ -884,11 +866,7 @@
         }
     });
 
-    window.appendEmoji = (emoji) => {
-        pushUndo();
-        selectedNodes.forEach(id => { traverse(mapData, n => { if(n.id === id) { n.name = emoji + " " + n.name; return true; } }); });
-        render(); autoSaveLocal();
-    };
+    window.appendEmoji = (emoji) => { pushUndo(); selectedNodes.forEach(id => { traverse(mapData, n => { if(n.id === id) { n.name = emoji + " " + n.name; return true; } }); }); render(); autoSaveLocal(); };
 
     window.updateUI = () => {
         const panel = document.getElementById("side-panel");
@@ -908,22 +886,15 @@
     window.toggleBold = () => { pushUndo(); const btn = document.getElementById("boldBtn"); const isBold = !btn.classList.contains("active"); if(isBold) btn.classList.add("active"); else btn.classList.remove("active"); const a = n => { if(selectedNodes.has(n.id)) n.fontWeight = isBold ? "bold" : "normal"; if(n.children) n.children.forEach(a); }; mapData.forEach(a); render(); autoSaveLocal(); };
     window.updateNodes = (t, v) => { pushUndo(); const a = n => { if(selectedNodes.has(n.id)){ if(t==='bg') n.color = v; if(t==='text') n.textColor = v; if(t==='size') n.fontSize = v; if(t==='shape') n.shape = v; } if(n.children) n.children.forEach(a); }; mapData.forEach(a); render(); autoSaveLocal(); };
     
-    // ★ 重新排列 (防撞處理，無強制縮放)
+    // 排列與防撞
     window.autoArrange = () => { 
-        pushUndo(); 
-        let currentY = 0;
+        pushUndo(); let currentY = 0;
         mapData.forEach((r) => {
-            const reset = n => { n.offsetX = 0; n.offsetY = 0; if(n.children) n.children.forEach(reset); };
-            reset(r);
+            const reset = n => { n.offsetX = 0; n.offsetY = 0; if(n.children) n.children.forEach(reset); }; reset(r);
             let tempRoot = d3.hierarchy(r, d => d._collapsed ? null : d.children);
-            tempRoot.each(d => computeNodeSize(d));
-            tree(tempRoot);
-            applyDynamicSpacing(tempRoot);
-            let minX = 0, maxX = 0;
-            tempRoot.each(d => { if (d.x < minX) minX = d.x; if (d.x > maxX) maxX = d.x; });
-            r.offsetX = 0; 
-            r.offsetY = currentY - minX; 
-            currentY += (maxX - minX) + 120; 
+            tempRoot.each(d => computeNodeSize(d)); tree(tempRoot); applyDynamicSpacing(tempRoot);
+            let minX = 0, maxX = 0; tempRoot.each(d => { if (d.x < minX) minX = d.x; if (d.x > maxX) maxX = d.x; });
+            r.offsetX = 0; r.offsetY = currentY - minX; currentY += (maxX - minX) + 120; 
         });
         render(); autoSaveLocal();
     };
@@ -931,7 +902,7 @@
     window.fitToScreen = () => {
         const bbox = gAll.node().getBBox();
         if(bbox.width === 0 || bbox.height === 0) return;
-        const padding = 100;
+        const padding = 120;
         const scale = Math.min((window.innerWidth - padding) / bbox.width, (window.innerHeight - padding) / bbox.height);
         const tx = window.innerWidth / 2 - (bbox.x + bbox.width / 2) * scale;
         const ty = window.innerHeight / 2 - (bbox.y + bbox.height / 2) * scale;
@@ -942,18 +913,10 @@
     window.deleteSelected = () => { pushUndo(); selectedNodes.forEach(id => removeNode(mapData, id)); selectedNodes.clear(); if(mapData.length > 0) selectedNodes.add(mapData[0].id); render(); updateUI(); autoSaveLocal(); };
 
     window.applyGenerativeDesign = () => {
-        pushUndo(); 
-        const hueBase = Math.floor(Math.random() * 360); 
+        pushUndo(); const hueBase = Math.floor(Math.random() * 360); 
         mapData.forEach(root => {
             root.color = "#1e293b"; root.textColor = "#ffffff";
-            if(root.children) {
-                root.children.forEach((ch, i) => { 
-                    const hue = (hueBase + (i * 137.5)) % 360; 
-                    const c = `hsl(${hue}, 80%, 55%)`;
-                    const applyColor = n => { n.color = c; n.textColor = "#fff"; if(n.children) n.children.forEach(applyColor); }; 
-                    applyColor(ch); 
-                });
-            }
+            if(root.children) { root.children.forEach((ch, i) => { const hue = (hueBase + (i * 137.5)) % 360; const c = `hsl(${hue}, 80%, 55%)`; const applyColor = n => { n.color = c; n.textColor = "#fff"; if(n.children) n.children.forEach(applyColor); }; applyColor(ch); }); }
         });
         render(); autoSaveLocal();
     };
@@ -990,39 +953,33 @@
     function updateHistoryPanel() { 
         const p = document.getElementById("history-panel"), hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]"); 
         p.innerHTML = hist.length ? hist.map((h, i) => `
-            <div class="history-item-container" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f1f5f9; padding:4px 0;">
-                <button class="history-item" onclick="restore(${i})" style="flex-grow:1; border:none; text-align:left; padding:6px; background:none; font-size:12px; cursor:pointer; color:#333;">🕒 ${h.displayName}</button>
+            <div class="history-item-container">
+                <button class="history-item" onclick="restore(${i})">🕒 ${h.displayName}</button>
                 <div style="display:flex; gap:4px; padding-right:6px;">
                     <button onclick="renameHistory(${i})" style="padding:4px; font-size:10px; border:none; background:transparent;" title="重新命名">✏️</button>
                     <button onclick="deleteHistory(${i})" style="padding:4px; font-size:10px; border:none; background:transparent;" title="刪除">🗑️</button>
                 </div>
             </div>
-        `).join("") : "<div style='padding:10px; font-size:12px; color:#999;'>無紀錄</div>"; 
+        `).join("") : "<div style='padding:12px; font-size:12px; color:#64748b;'>尚無紀錄</div>"; 
     }
     
     window.renameHistory = (index) => {
         const hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]");
         if(!hist[index]) return;
         const newName = prompt("請輸入新的存檔名稱：", hist[index].displayName);
-        if(newName && newName.trim() !== "") {
-            hist[index].displayName = newName.trim();
-            localStorage.setItem("mindmap_pro", JSON.stringify(hist));
-            updateHistoryPanel();
-        }
+        if(newName && newName.trim() !== "") { hist[index].displayName = newName.trim(); localStorage.setItem("mindmap_pro", JSON.stringify(hist)); updateHistoryPanel(); }
     };
 
     window.deleteHistory = (index) => {
-        if(confirm("確定要刪除這筆歷史紀錄嗎？")) {
+        if(confirm("確定要刪除這筆歷史紀錄嗎？此動作無法復原。")) {
             let hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]");
-            hist.splice(index, 1);
-            localStorage.setItem("mindmap_pro", JSON.stringify(hist));
-            updateHistoryPanel();
+            hist.splice(index, 1); localStorage.setItem("mindmap_pro", JSON.stringify(hist)); updateHistoryPanel();
         }
     };
 
     window.restore = i => { const hist = JSON.parse(localStorage.getItem("mindmap_pro")); mapData = hist[i].mapData; memos = hist[i].memos || []; selectedNodes.clear(); if(mapData.length) selectedNodes.add(mapData[0].id); render(); renderMemos(); document.getElementById("history-panel").style.display = "none"; autoSaveLocal(); };
 
-    setCanvasBg('#f1f5f9'); setPattern('grid'); render(); renderMemos(); updateUI();
+    setCanvasBg('#f1f5f9'); setPattern('grid'); updateUI();
 </script>
 </body>
 </html>
