@@ -2,16 +2,16 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>Ultimate MindMap - Pro Design Edition</title>
+    <title>Ultimate MindMap - Expert Edition</title>
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
         /* 引入所有風格字體 */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;900&family=Press+Start+2P&family=Caveat:wght@600&family=VT323&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;900&family=Press+Start+2P&family=Caveat:wght@600&family=VT323&display=swap');
 
         :root {
             --primary: #3b82f6;
             --primary-hover: #2563eb;
-            --surface: rgba(255, 255, 255, 0.85); /* 毛玻璃透明度 */
+            --surface: rgba(255, 255, 255, 0.85);
             --border: rgba(0, 0, 0, 0.08);
             --shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
             --pattern-color: rgba(0,0,0,0.06);
@@ -26,42 +26,42 @@
             transition: background-color 0.4s ease;
         }
 
-        /* --- 畫布與背景 --- */
         #bg-pattern { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 0; }
         #canvas-wrapper { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; cursor: grab; z-index: 1; }
         #canvas-wrapper:active { cursor: grabbing; }
 
-        /* --- UI 疊加層 (毛玻璃風格) --- */
         #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; transition: opacity 0.3s; }
         
         .panel { 
             pointer-events: auto; 
             background: var(--surface); 
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            padding: 8px 12px; 
-            border-radius: 14px; 
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            padding: 8px 12px; border-radius: 14px; 
             box-shadow: var(--shadow); 
             display: flex; gap: 8px; align-items: center; 
             border: 1px solid var(--border); 
         }
+
+        /* 隱藏/展開按鈕 */
+        .toggle-btn {
+            pointer-events: auto; width: 34px; height: 34px; border-radius: 10px;
+            background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border);
+            box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 14px; transition: 0.2s; color: var(--text-main); flex-shrink: 0;
+        }
+        .toggle-btn:hover { background: #f8fafc; transform: scale(1.05); }
+
+        #top-bar-wrapper { position: absolute; top: 20px; left: 20px; display: flex; gap: 8px; align-items: flex-start; max-width: 95vw; }
+        #top-bar { flex-wrap: wrap; transition: opacity 0.2s, transform 0.2s; transform-origin: left center;}
         
-        /* 頂部工具列 */
-        #top-bar { position: absolute; top: 20px; left: 20px; flex-wrap: wrap; max-width: 90vw; }
-        
-        /* 右側面板 */
+        #bg-panel-wrapper { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 8px; align-items: flex-end; }
+        #bg-panel { transition: opacity 0.2s, transform 0.2s; transform-origin: right center;}
+
         #side-panel { position: fixed; right: 20px; top: 80px; display: none; flex-direction: column; width: 240px; align-items: flex-start; padding: 0; overflow: hidden; }
         .panel-header { width: 100%; background: rgba(248, 250, 252, 0.9); padding: 10px 0; text-align: center; cursor: move; font-size: 11px; color: var(--text-muted); font-weight: 700; border-bottom: 1px solid var(--border); user-select: none; letter-spacing: 1px;}
         .panel-content { padding: 16px; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; max-height: 70vh; overflow-y: auto;}
 
-        /* 底部面板 */
-        #bg-panel { position: absolute; bottom: 20px; right: 20px; display: flex; gap: 15px; }
-
-        /* 歷史紀錄與快捷鍵面板 */
-        #history-panel { position: absolute; top: 80px; left: 20px; display: none; flex-direction: column; max-height: 350px; overflow-y: auto; min-width: 260px; padding: 12px;}
-        #shortcuts-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column; width: 380px; padding: 24px; z-index: 2000; }
-
-        /* --- 摺疊區塊設計 --- */
+        /* 面板摺疊 */
         .collapsible { width: 100%; }
         .section-header { font-size:12px; color:var(--text-main); font-weight:700; cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; }
         .section-header::after { content: '▼'; transition: transform 0.3s; font-size: 10px; color: var(--text-muted);}
@@ -69,7 +69,9 @@
         .collapsible.collapsed .section-header::after { transform: rotate(-90deg); }
         .section-content-inner { padding-top: 12px; display: flex; flex-direction: column; gap: 10px; width: 100%; }
 
-        /* --- 按鈕與控制元件 --- */
+        #history-panel { position: absolute; top: 80px; left: 20px; display: none; flex-direction: column; max-height: 350px; overflow-y: auto; min-width: 260px; padding: 12px;}
+        #shortcuts-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; flex-direction: column; width: 380px; padding: 24px; z-index: 2000; }
+
         button, select, input[type="text"] { 
             cursor: pointer; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; 
             background: rgba(255,255,255,0.9); font-size: 13px; font-weight: 600; color: var(--text-main); 
@@ -90,12 +92,10 @@
 
         .divider { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
 
-        /* --- 調色盤設計 --- */
         .palette { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
         .color-dot { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s; }
         .color-dot:hover { transform: scale(1.2); border-color: #cbd5e1;}
 
-        /* --- 列表項目 --- */
         .history-item-container { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding: 4px 0; }
         .history-item-container:hover { background: #f8fafc; border-radius: 6px; }
         .history-item { flex-grow: 1; border: none; text-align: left; padding: 8px; background: none; font-size: 13px; cursor: pointer; color: var(--text-main); }
@@ -104,7 +104,6 @@
         .shortcut-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-main); padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
         .shortcut-key { background: #f1f5f9; padding: 2px 8px; border-radius: 6px; font-family: monospace; font-weight: bold; color: #0f172a; border: 1px solid #e2e8f0; }
 
-        /* --- 畫布元素 --- */
         .link { fill: none; stroke: #cbd5e1; stroke-width: 3px; }
         .node rect { cursor: pointer; transition: filter 0.3s; }
         .node text { pointer-events: none; user-select: none; font-family: 'Inter', sans-serif; transition: font-family 0.3s; }
@@ -116,16 +115,25 @@
         .collapsed-indicator:hover { transform: scale(1.2); }
         .collapsed-text { fill: #2563eb; font-size: 11px; font-weight: bold; pointer-events: none; }
 
-        /* --- Emoji 列 --- */
         .emoji-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
         .emoji-btn { padding: 6px; background: #f8fafc; border-radius: 8px; cursor: pointer; border: 1px solid #e2e8f0; font-size: 16px; transition: 0.2s;}
         .emoji-btn:hover { background: #f1f5f9; transform: scale(1.15); border-color: #cbd5e1;}
 
-        /* --- 禪模式 --- */
         .zen-btn { position: fixed; bottom: 20px; left: 20px; z-index: 1001; opacity: 0.4; transition: 0.3s; }
         .zen-btn:hover { opacity: 1; }
         body.zen-mode #ui-layer { opacity: 0; pointer-events: none; }
         body.zen-mode .zen-btn { opacity: 0.9; }
+
+        /* 快加按鈕 */
+        .quick-add-btn { fill: #2563eb; cursor: pointer; transition: 0.2s; }
+        .quick-add-btn:hover { fill: #1d4ed8; }
+        .quick-add-text { fill: white; font-size: 14px; font-weight: bold; pointer-events: none; }
+        
+        .html-memo { position: absolute; background: #fef08a; border-radius: 8px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); pointer-events: auto; display: flex; flex-direction: column; border-top: 6px solid #eab308; min-width: 150px; min-height: 100px; resize: both; overflow: auto; }
+        .html-memo-drag { height: 16px; cursor: move; margin-bottom: 8px; opacity: 0.5; background: repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.2) 2px, rgba(0,0,0,0.2) 4px); }
+        .html-memo textarea { flex-grow: 1; border: none; background: transparent; resize: none; outline: none; font-family: inherit; font-size: 14px; color: #333; line-height: 1.5; }
+        .memo-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; background: #ef4444; color: white; border-radius: 50%; border: none; cursor: pointer; display: none; font-size: 12px; font-weight: bold; }
+        .html-memo:hover .memo-del { display: block; }
     </style>
 </head>
 <body>
@@ -167,6 +175,7 @@
         <div class="shortcut-row"><span>新增子節點</span> <span class="shortcut-key">Enter</span></div>
         <div class="shortcut-row"><span>新增同層節點</span> <span class="shortcut-key">Tab</span></div>
         <div class="shortcut-row"><span>新增中心主題</span> <span class="shortcut-key">Shift + Enter</span></div>
+        <div class="shortcut-row"><span>新增便籤 (Memo)</span> <span class="shortcut-key">滑鼠右鍵</span></div>
         <div class="shortcut-row"><span>展開 / 折疊</span> <span class="shortcut-key">Space (空白鍵)</span></div>
         <div class="shortcut-row"><span>複製節點</span> <span class="shortcut-key">Cmd/Ctrl + C</span></div>
         <div class="shortcut-row"><span>貼上節點</span> <span class="shortcut-key">Cmd/Ctrl + V</span></div>
@@ -180,51 +189,54 @@
 </div>
 
 <div id="ui-layer">
-    <div id="top-bar" class="panel">
-        <button onclick="saveData()">💾 存檔</button>
-        <button onclick="toggleHistory()">📜 紀錄</button>
-        <button onclick="undo()">↩️ 復原</button>
-        
-        <div class="divider"></div>
-        
-        <button onclick="exportSVG()" class="btn-export">📸 匯出圖片 (SVG)</button>
-        <button onclick="exportJSON()" class="btn-export">📤 匯出 JSON</button>
-        <button onclick="exportMD()" class="btn-export">📝 匯出文字</button>
-        <button onclick="document.getElementById('import-file').click()" style="color:#059669;">📥 匯入</button>
-        <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importJSON(event)">
+    <div id="top-bar-wrapper">
+        <button class="toggle-btn" onclick="toggleVisibility('top-bar')" title="隱藏/顯示工具列">👁️</button>
+        <div id="top-bar" class="panel">
+            <button onclick="saveData()">💾 存檔</button>
+            <button onclick="toggleHistory()">📜 紀錄</button>
+            <button onclick="undo()">↩️ 復原</button>
+            
+            <div class="divider"></div>
+            
+            <button onclick="exportSVG()" class="btn-export">📸 匯出圖片 (SVG)</button>
+            <button onclick="exportJSON()" class="btn-export">📤 匯出 JSON</button>
+            <button onclick="exportMD()" class="btn-export">📝 匯出大綱</button>
+            <button onclick="document.getElementById('import-file').click()" style="color:#059669;">📥 匯入</button>
+            <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importJSON(event)">
 
-        <div class="divider"></div>
-        <input type="text" id="searchInput" placeholder="🔍 搜尋節點..." onkeyup="searchNodes(this.value)">
-        <div class="divider"></div>
+            <div class="divider"></div>
+            <input type="text" id="searchInput" placeholder="🔍 搜尋節點..." onkeyup="searchNodes(this.value)">
+            <div class="divider"></div>
 
-        <button onclick="autoArrange()" class="btn-primary">✨ 重新排列</button>
-        <button onclick="applyGenerativeDesign()" class="btn-magic">🎨 隨機配色</button>
-        <button onclick="fitToScreen()" style="color:#0284c7;">🔍 適應畫面</button>
+            <button onclick="autoArrange()" class="btn-primary">✨ 重新排列</button>
+            <button onclick="applyGenerativeDesign()" class="btn-magic">🎨 隨機配色</button>
+            <button onclick="fitToScreen()" style="color:#0284c7;">🔍 適應畫面</button>
 
-        <div class="divider"></div>
-        
-        <span style="font-size:12px; font-weight:700; color:var(--text-muted);">連線:</span>
-        <select id="linkStyleSelect" onchange="setLinkStyle(this.value)">
-            <option value="curve">平滑曲線</option>
-            <option value="step">直角折線</option>
-            <option value="straight">直線</option>
-        </select>
+            <div class="divider"></div>
+            
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted);">連線:</span>
+            <select id="linkStyleSelect" onchange="setLinkStyle(this.value)">
+                <option value="curve">平滑曲線</option>
+                <option value="step">直角折線</option>
+                <option value="straight">直線</option>
+            </select>
 
-        <span style="font-size:12px; font-weight:700; color:var(--text-muted); margin-left:4px;">風格:</span>
-        <select id="mapStyleSelect" onchange="setMapStyle(this.value)">
-            <option value="normal">普通風</option>
-            <option value="handdrawn">手繪風</option>
-            <option value="neon">霓虹風</option>
-            <option value="wireframe">極簡線框</option>
-            <option value="retro">復古風</option>
-            <option value="glass">玻璃擬物</option>
-            <option value="cyberpunk">賽博龐克</option>
-            <option value="pixel">像素風</option>
-            <option value="3d">立體積木</option>
-            <option value="blueprint">工程藍圖</option>
-        </select>
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted); margin-left:4px;">風格:</span>
+            <select id="mapStyleSelect" onchange="setMapStyle(this.value)">
+                <option value="normal">普通風</option>
+                <option value="handdrawn">手繪風</option>
+                <option value="neon">霓虹風</option>
+                <option value="wireframe">極簡線框</option>
+                <option value="retro">復古風</option>
+                <option value="glass">玻璃擬物</option>
+                <option value="cyberpunk">賽博龐克</option>
+                <option value="pixel">像素風</option>
+                <option value="3d">立體積木</option>
+                <option value="blueprint">工程藍圖</option>
+            </select>
 
-        <button onclick="toggleShortcuts()" style="margin-left:8px; color:var(--text-muted); border:none; background:transparent; font-size: 14px;" title="快捷鍵">⌨️</button>
+            <button onclick="toggleShortcuts()" style="margin-left:8px; color:var(--text-muted); border:none; background:transparent; font-size: 14px;" title="快捷鍵">⌨️</button>
+        </div>
     </div>
 
     <div id="history-panel" class="panel"></div>
@@ -296,24 +308,27 @@
         </div>
     </div>
 
-    <div id="bg-panel" class="panel">
-        <div style="display:flex; align-items:center; gap:8px; border-right:1px solid var(--border); padding-right:16px;">
-            <span style="font-size:12px; font-weight:700; color:var(--text-main);">畫布底色</span>
-            <div class="palette" style="width:auto;">
-                <div class="color-dot" style="background:#ffffff; border:1px solid #ccc; width:20px; height:20px;" onclick="setCanvasBg('#ffffff')"></div>
-                <div class="color-dot" style="background:#f1f5f9; width:20px; height:20px;" onclick="setCanvasBg('#f1f5f9')"></div>
-                <div class="color-dot" style="background:#fef3c7; width:20px; height:20px;" onclick="setCanvasBg('#fef3c7')"></div>
-                <div class="color-dot" style="background:#1e293b; width:20px; height:20px;" onclick="setCanvasBg('#1e293b')"></div>
-                <div class="color-dot" style="background:#000000; width:20px; height:20px;" onclick="setCanvasBg('#000000')"></div>
+    <div id="bg-panel-wrapper">
+        <div id="bg-panel" class="panel">
+            <div style="display:flex; align-items:center; gap:8px; border-right:1px solid var(--border); padding-right:16px;">
+                <span style="font-size:12px; font-weight:700; color:var(--text-main);">畫布底色</span>
+                <div class="palette" style="width:auto;">
+                    <div class="color-dot" style="background:#ffffff; border:1px solid #ccc; width:20px; height:20px;" onclick="setCanvasBg('#ffffff')"></div>
+                    <div class="color-dot" style="background:#f1f5f9; width:20px; height:20px;" onclick="setCanvasBg('#f1f5f9')"></div>
+                    <div class="color-dot" style="background:#fef3c7; width:20px; height:20px;" onclick="setCanvasBg('#fef3c7')"></div>
+                    <div class="color-dot" style="background:#1e293b; width:20px; height:20px;" onclick="setCanvasBg('#1e293b')"></div>
+                    <div class="color-dot" style="background:#000000; width:20px; height:20px;" onclick="setCanvasBg('#000000')"></div>
+                </div>
+                <input type="color" value="#f1f5f9" onchange="setCanvasBg(this.value)" style="width:28px; height:28px; padding:0; border:none; border-radius:6px; margin-left:4px;" title="自訂顏色">
             </div>
-            <input type="color" value="#f1f5f9" onchange="setCanvasBg(this.value)" style="width:28px; height:28px; padding:0; border:none; border-radius:6px; margin-left:4px;" title="自訂顏色">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:12px; font-weight:700; color:var(--text-main);">樣式</span>
+                <button onclick="setPattern('grid')">網格</button>
+                <button onclick="setPattern('dot')">點狀</button>
+                <button onclick="setPattern('none')">無</button>
+            </div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:12px; font-weight:700; color:var(--text-main);">樣式</span>
-            <button onclick="setPattern('grid')">網格</button>
-            <button onclick="setPattern('dot')">點狀</button>
-            <button onclick="setPattern('none')">無</button>
-        </div>
+        <button class="toggle-btn" onclick="toggleVisibility('bg-panel')" title="隱藏/顯示背景列">👁️</button>
     </div>
 </div>
 
@@ -347,6 +362,16 @@
             } catch(e){}
         }
         render(); renderMemos(); updateUI();
+    };
+
+    // UI 切換隱藏
+    window.toggleVisibility = (id) => {
+        const el = document.getElementById(id);
+        if (el.style.opacity === '0') {
+            el.style.opacity = '1'; el.style.transform = 'scale(1)'; el.style.pointerEvents = 'auto';
+        } else {
+            el.style.opacity = '0'; el.style.transform = 'scale(0.9)'; el.style.pointerEvents = 'none';
+        }
     };
 
     // 拖曳面板
@@ -402,9 +427,8 @@
             updatePatternPosition(e.transform); updateHtmlElements();
         });
     svg.call(zoomBehavior).on("dblclick.zoom", null).call(zoomBehavior.transform, currentZoom);
-    
-    // 取消右鍵預設選單
     document.addEventListener("contextmenu", e => { e.preventDefault(); });
+    svg.on("contextmenu", (e) => { e.preventDefault(); addMemo(e); });
 
     let isSelecting = false, startP = [0, 0], initialSelection = new Set();
     svg.on("mousedown", (e) => {
@@ -420,7 +444,7 @@
         const x = Math.min(startP[0], p[0]), y = Math.min(startP[1], p[1]), w = Math.abs(p[0] - startP[0]), h = Math.abs(p[1] - startP[1]);
         selectionBox.attr("x", x).attr("y", y).attr("width", w).attr("height", h);
         selectedNodes = new Set(initialSelection);
-        nodeGroup.selectAll(".node").each(function(d) {
+        allD3Nodes.forEach(d => {
             const nx = d.vX - d.w/2, ny = d.vY - d.h/2;
             if (nx < x+w && nx+d.w > x && ny < y+h && ny+d.h > y) selectedNodes.add(d.data.id);
         });
@@ -432,7 +456,6 @@
     const tree = d3.tree().nodeSize([85, 0]); 
     let allD3Nodes = [], allD3Links = [];
 
-    // 精準寬度測量
     function computeNodeSize(d) {
         const fs = parseInt(d.data.fontSize || 14);
         const isBold = d.data.fontWeight === "bold";
@@ -443,7 +466,6 @@
         
         measureCtx.font = `${isBold ? 'bold' : 'normal'} ${fs}px ${fontFamily}`;
         const textWidth = measureCtx.measureText(d.data.name).width;
-        
         d.w = Math.max(80, textWidth + 50); 
         d.h = fs + 24;
     }
@@ -500,8 +522,11 @@
     }
 
     function generateLinkPath(d) {
-        const s = allD3Nodes.find(n => n.data.id === (d.source.data ? d.source.data.id : d.source.id));
-        const t = allD3Nodes.find(n => n.data.id === (d.target.data ? d.target.data.id : d.target.id));
+        let s = d.source, t = d.target;
+        if (!s.vX) {
+            s = allD3Nodes.find(n => n.data.id === s.id || n.data.id === (s.data ? s.data.id : null));
+            t = allD3Nodes.find(n => n.data.id === t.id || n.data.id === (t.data ? t.data.id : null));
+        }
         if(!s || !t) return "";
 
         const isRight = t.vX >= s.vX;
@@ -519,9 +544,21 @@
         return `M${startX},${startY} C${startX + (isRight ? off : -off)},${startY} ${endX - (isRight ? off : -off)},${endY} ${endX},${endY}`;
     }
 
+    // ★ 核心優化：O(1) 更新陣列，解決拖曳卡頓
+    let dragTargets = [];
+    
     function updatePositionsSync() {
+        // 直接對 dragTargets 進行線性運算更新
+        allD3Nodes.forEach(d => {
+            d.vX = d.y + (d.parent ? d.parent.cX : 0) + d.data.offsetX;
+            d.vY = d.x + (d.parent ? d.parent.cY : 0) + d.data.offsetY;
+            d.cX = (d.parent ? d.parent.cX : 0) + d.data.offsetX;
+            d.cY = (d.parent ? d.parent.cY : 0) + d.data.offsetY;
+        });
+
         nodeGroup.selectAll(".node").attr("transform", d => `translate(${d.vX},${d.vY})`);
         linkGroup.selectAll(".link").attr("d", d => generateLinkPath(d));
+        nodeGroup.selectAll(".quick-add-group").attr("transform", d => `translate(${(d.vX >= (d.parent?d.parent.vX:d.vX)) ? d.w/2 + 15 : -d.w/2 - 15}, 0)`);
     }
 
     window.searchNodes = (val) => { searchQuery = val.trim().toLowerCase(); renderSelection(); };
@@ -539,12 +576,12 @@
     function render() {
         computeLayout();
 
-        const isHanddrawn = currentStyle === 'handdrawn', isNeon = currentStyle === 'neon', isWireframe = currentStyle === 'wireframe', isRetro = currentStyle === 'retro', isGlass = currentStyle === 'glass', isCyberpunk = currentStyle === 'cyberpunk', isPixel = currentStyle === 'pixel', is3D = currentStyle === '3d', isBlueprint = currentStyle === 'blueprint', isHolo = currentStyle === 'holographic', isParchment = currentStyle === 'parchment';
+        const isHanddrawn = currentStyle === 'handdrawn', isNeon = currentStyle === 'neon', isWireframe = currentStyle === 'wireframe', isRetro = currentStyle === 'retro', isGlass = currentStyle === 'glass', isCyberpunk = currentStyle === 'cyberpunk', isPixel = currentStyle === 'pixel', is3D = currentStyle === '3d', isBlueprint = currentStyle === 'blueprint', isHolo = currentStyle === 'holographic';
         
         let fontFamily = "'Inter', sans-serif";
-        if(isHanddrawn) fontFamily = "'Caveat', 'Comic Sans MS', cursive";
-        if(isRetro || isBlueprint || isParchment) fontFamily = "'Noto Serif TC', serif";
-        if(isCyberpunk || isPixel) fontFamily = "'Press Start 2P', 'VT323', monospace";
+        if(isHanddrawn) fontFamily = "'Caveat', cursive";
+        if(isRetro || isBlueprint) fontFamily = "'Noto Serif TC', serif";
+        if(isCyberpunk || isPixel) fontFamily = "'Press Start 2P', monospace";
 
         let filterUrl = "none";
         if(isHanddrawn) filterUrl = "url(#handdrawn)";
@@ -563,7 +600,6 @@
                 if(isRetro) return "#d4d4d8"; 
                 if(isGlass) return "rgba(255,255,255,0.6)";
                 if(isBlueprint) return "#60a5fa";
-                if(isParchment) return "#8b5a2b";
                 if(isPixel || is3D) return "#000000";
                 return "#cbd5e1";
             })
@@ -571,30 +607,55 @@
 
         const nodes = nodeGroup.selectAll(".node").data(allD3Nodes, d => d.data.id);
         nodes.exit().remove();
+        
+        // 拖曳優化：一開始就把對應的資料指標全抓出來
+        const dragBehavior = d3.drag()
+            .on("start", (e, d) => { 
+                pushUndo(); 
+                if(!selectedNodes.has(d.data.id)){ selectedNodes.clear(); selectedNodes.add(d.data.id); updateUI(); } 
+                renderSelection(); 
+                
+                dragTargets = [];
+                selectedNodes.forEach(id => { traverse(mapData, n => { if(n.id === id) dragTargets.push(n); return true; }); });
+            })
+            .on("drag", (e, d) => { 
+                dragTargets.forEach(n => { n.offsetX = (n.offsetX || 0) + e.dx; n.offsetY = (n.offsetY || 0) + e.dy; });
+                updatePositionsSync(); 
+            })
+            .on("end", () => { autoSaveLocal(); });
+
         const nEnter = nodes.enter().append("g").attr("class", "node")
             .on("click", (e, d) => { e.stopPropagation(); if(e.ctrlKey || e.metaKey){ if(selectedNodes.has(d.data.id)) selectedNodes.delete(d.data.id); else selectedNodes.add(d.data.id); } else { selectedNodes.clear(); selectedNodes.add(d.data.id); } updateUI(); renderSelection(); })
             .on("dblclick", (e, d) => { e.stopPropagation(); editNode(d); })
-            .call(d3.drag().on("start", (e, d) => { pushUndo(); if(!selectedNodes.has(d.data.id)){ selectedNodes.clear(); selectedNodes.add(d.data.id); updateUI(); } renderSelection(); })
-                           .on("drag", (e, d) => { selectedNodes.forEach(id => { traverse(mapData, n => { if(n.id === id) { n.offsetX = (n.offsetX || 0) + e.dx; n.offsetY = (n.offsetY || 0) + e.dy; return true; } }); }); updatePositionsSync(); })
-                           .on("end", () => { dragEnd(); autoSaveLocal(); }));
+            .call(dragBehavior);
 
         nEnter.append("rect").attr("class", "node-bg"); 
         nEnter.append("text").attr("class", "node-text").attr("text-anchor", "middle");
         nEnter.append("circle").attr("class", "collapsed-indicator").attr("r", 6).style("display", "none");
         nEnter.append("text").attr("class", "collapsed-text").text("+").attr("text-anchor", "middle").attr("dy", 3).style("display", "none");
 
+        const hoverUI = nEnter.append("g").attr("class", "quick-add-group").style("display", "none");
+        hoverUI.append("circle").attr("class", "quick-add-btn").attr("r", 10)
+               .on("click", (e, d) => {
+                   e.stopPropagation(); pushUndo();
+                   let newNode = { id: "n"+Math.random(), name: "新節點", color: d.data.color, textColor: d.data.textColor, fontSize: "14", fontWeight: "normal", shape: d.data.shape, offsetX: 0, offsetY: 0 };
+                   if(!d.data.children) d.data.children = [];
+                   d.data._collapsed = false; d.data.children.push(newNode);
+                   selectedNodes.clear(); selectedNodes.add(newNode.id); render(); updateUI(); autoSaveLocal();
+               });
+        hoverUI.append("text").attr("class", "quick-add-text").text("+").attr("text-anchor", "middle").attr("dy", 5);
+
         const m = nEnter.merge(nodes);
         m.attr("transform", d => `translate(${d.vX},${d.vY})`);
         
         m.select(".node-bg").attr("width", d => d.w).attr("height", d => d.h).attr("x", d => -d.w/2).attr("y", d => -d.h/2)
             .attr("rx", d => {
-                const shape = d.data.shape || 'round';
-                if(shape === 'pill' || is3D) return d.h/2;
-                if(shape === 'square' || isPixel) return 0;
+                if(d.data.shape === 'pill' || is3D) return d.h/2;
+                if(d.data.shape === 'square' || isPixel) return 0;
                 return 8; 
             })
             .style("fill", d => {
-                if(isWireframe || isBlueprint || isParchment) return currentCanvasBg; 
+                if(isWireframe || isBlueprint) return currentCanvasBg; 
                 if(isHolo) return "url(#holo-grad)";
                 if(isNeon || isCyberpunk) return "transparent";
                 if(isRetro) return "#fef3c7";
@@ -606,22 +667,20 @@
                 if(isRetro) return "#52525b";
                 if(isGlass) return "rgba(255,255,255,0.6)";
                 if(isBlueprint) return "#3b82f6";
-                if(isParchment) return "#8b5a2b";
                 return "none";
             })
-            .style("stroke-width", (isNeon || isWireframe || isRetro || isCyberpunk || isGlass || isPixel || is3D || isBlueprint || isHolo || isParchment) ? ((isCyberpunk||isPixel||is3D) ? "4px" : "2px") : "0px")
+            .style("stroke-width", (isNeon || isWireframe || isRetro || isCyberpunk || isGlass || isPixel || is3D || isBlueprint || isHolo) ? ((isCyberpunk||isPixel||is3D) ? "4px" : "2px") : "0px")
             .style("backdrop-filter", isGlass ? "blur(10px)" : "none") 
             .style("filter", filterUrl)
             .style("shape-rendering", isPixel ? "crispEdges" : "auto"); 
         
         m.select(".node-text").text(d => d.data.name).attr("dy", d => (parseInt(d.data.fontSize || 14) * 0.35))
             .style("fill", d => {
-                if(isParchment) return "#5c3a21";
                 if(isNeon || isWireframe || isCyberpunk || isBlueprint) return d.data.color;
                 if(isRetro) return "#3f3f46";
                 if(isPixel || is3D || isHolo) return getSafeTextColor(d.data.color);
                 if(d.data.color === '#ffffff') return '#1e293b'; 
-                return d.data.textColor || "#ffffff";
+                return d.data.textColor || "#fff";
             })
             .style("font-size", d => (d.data.fontSize || 14)+"px")
             .style("font-weight", d => d.data.fontWeight || "normal")
@@ -647,16 +706,13 @@
                 if (selectedNodes.has(d.data.id)) return "4px";
                 return ((currentStyle!=='normal'&&currentStyle!=='handdrawn'&&currentStyle!=='glass') ? (currentStyle==='pixel'||currentStyle==='3d'?"4px":"2px") : "0px");
             }); 
-    }
-
-    function dragEnd() { render(); autoSaveLocal(); }
-    
-    function removeNode(nodesArray, id) { 
-        for (let i = 0; i < nodesArray.length; i++) {
-            if (nodesArray[i].id === id) return nodesArray.splice(i, 1)[0];
-            if (nodesArray[i].children) { const res = removeNode(nodesArray[i].children, id); if (res) return res; }
-        }
-        return null; 
+            
+        nodeGroup.selectAll(".quick-add-group")
+            .style("display", d => (selectedNodes.size === 1 && selectedNodes.has(d.data.id)) ? "block" : "none")
+            .attr("transform", d => {
+                const isRight = d.vX >= (d.parent ? d.parent.vX : d.vX);
+                return `translate(${isRight ? d.w/2 + 15 : -d.w/2 - 15}, 0)`;
+            });
     }
 
     function editNode(d) {
@@ -669,7 +725,7 @@
         input.style.left = (d.vX * currentZoom.k + currentZoom.x - w/2) + "px";
         input.style.top = (d.vY * currentZoom.k + currentZoom.y - h/2) + "px";
         
-        if (currentStyle === 'neon' || currentStyle === 'wireframe' || currentStyle === 'cyberpunk' || currentStyle === 'blueprint' || currentStyle === 'parchment') {
+        if (currentStyle === 'neon' || currentStyle === 'wireframe' || currentStyle === 'cyberpunk' || currentStyle === 'blueprint') {
             input.style.backgroundColor = currentCanvasBg; input.style.color = d.data.color;
         } else if (currentStyle === 'retro') {
             input.style.backgroundColor = '#fef3c7'; input.style.color = '#3f3f46';
@@ -683,6 +739,7 @@
         if(currentStyle === 'handdrawn') input.style.fontFamily = "'Caveat', cursive";
         else if(currentStyle === 'retro' || currentStyle === 'blueprint') input.style.fontFamily = "'Noto Serif TC', serif";
         else if(currentStyle === 'pixel' || currentStyle === 'cyberpunk') input.style.fontFamily = "'Press Start 2P', monospace";
+        else input.style.fontFamily = "'Inter', sans-serif";
         
         overlay.appendChild(input); input.focus(); input.select();
         
@@ -690,7 +747,7 @@
         input.onblur = done; input.onkeydown = e => { e.stopPropagation(); if(e.key === 'Enter') { e.preventDefault(); done(); } };
     }
 
-    // 完美無依賴匯出 (SVG / JSON / Markdown)
+    // --- 安全無依賴匯出引擎 ---
     window.exportSVG = () => {
         try {
             const svgNode = document.getElementById("mindmap-svg");
@@ -756,10 +813,9 @@
         else if(style === 'retro') { setCanvasBg('#fef3c7'); setPattern('none'); }
         else if(style === 'glass') { setCanvasBg('#e2e8f0'); setPattern('dot'); }
         else if(style === 'blueprint') { setCanvasBg('#1e3a8a'); setPattern('grid'); }
-        else if(style === 'pixel') { setCanvasBg('#e2e8f0'); setPattern('dot'); currentLinkType = 'step'; document.getElementById('linkStyleSelect').value='step'; }
-        else if(style === '3d') { setCanvasBg('#f1f5f9'); setPattern('none'); }
+        else if(style === 'pixel') { setCanvasBg('#e2e8f0'); setPattern('dot'); currentLinkType = 'step'; document.getElementById('linkStyleSelect').value='step'; document.getElementById('shapeSelect').value='square'; updateNodes('shape', 'square');}
+        else if(style === '3d') { setCanvasBg('#f1f5f9'); setPattern('none'); document.getElementById('shapeSelect').value='round'; updateNodes('shape', 'round');}
         else if(style === 'holographic') { setCanvasBg('#0f172a'); setPattern('none'); }
-        else if(style === 'parchment') { setCanvasBg('#f4e6ce'); setPattern('none'); }
         render(); autoSaveLocal();
     };
 
@@ -785,49 +841,31 @@
         remapId(clone); clone.offsetX = 0; clone.offsetY = 0; return clone;
     }
 
+    // 鍵盤操作
     document.addEventListener("keydown", (e) => {
         if(e.key === "F11") { e.preventDefault(); toggleZen(); return; }
         if(document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
-        
         if(e.key === "Escape") { selectedNodes.clear(); updateUI(); renderSelection(); return; }
         
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-            clipboard = [];
-            selectedNodes.forEach(id => { traverse(mapData, n => { if(n.id === id) { clipboard.push(deepCloneNode(n)); return true; } }); });
-            return;
+            clipboard = []; selectedNodes.forEach(id => { traverse(mapData, n => { if(n.id === id) { clipboard.push(deepCloneNode(n)); return true; } }); }); return;
         }
-
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
             if(clipboard.length === 0 || selectedNodes.size === 0) return;
             pushUndo(); let next = new Set();
             selectedNodes.forEach(id => {
-                traverse(mapData, n => {
-                    if(n.id === id) {
-                        if(!n.children) n.children = [];
-                        clipboard.forEach(clip => { const clone = deepCloneNode(clip); n.children.push(clone); next.add(clone.id); });
-                        n._collapsed = false; return true;
-                    }
-                });
+                traverse(mapData, n => { if(n.id === id) { if(!n.children) n.children = []; clipboard.forEach(clip => { const clone = deepCloneNode(clip); n.children.push(clone); next.add(clone.id); }); n._collapsed = false; return true; } });
             });
-            if(next.size > 0) { selectedNodes = next; render(); updateUI(); autoSaveLocal(); }
-            return;
+            if(next.size > 0) { selectedNodes = next; render(); updateUI(); autoSaveLocal(); } return;
         }
-
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
             e.preventDefault(); pushUndo(); let next = new Set();
             selectedNodes.forEach(id => {
                 if(id.startsWith("root")) return; 
-                traverse(mapData, (n, parentArr, idx) => {
-                    if(n.id === id && parentArr) {
-                        const clone = deepCloneNode(n); clone.offsetY += 50;
-                        parentArr.splice(idx + 1, 0, clone); next.add(clone.id); return true;
-                    }
-                });
+                traverse(mapData, (n, parentArr, idx) => { if(n.id === id && parentArr) { const clone = deepCloneNode(n); clone.offsetY += 50; parentArr.splice(idx + 1, 0, clone); next.add(clone.id); return true; } });
             });
-            if(next.size > 0) { selectedNodes = next; render(); updateUI(); autoSaveLocal(); }
-            return;
+            if(next.size > 0) { selectedNodes = next; render(); updateUI(); autoSaveLocal(); } return;
         }
-
         if((e.ctrlKey || e.metaKey) && e.key === 'z'){ e.preventDefault(); undo(); return; }
         
         if (e.shiftKey && e.key === "Enter") {
@@ -857,8 +895,7 @@
                         if(e.key === "Enter"){ if(!n.children) n.children = []; n._collapsed = false; n.children.push(newNode); next.add(newNode.id); return true; }
                         if(e.key === "Tab") { if(parentArr) { parentArr.splice(idx+1, 0, newNode); next.add(newNode.id); return true; } else { mapData.push(newNode); next.add(newNode.id); return true; } }
                     }
-                    if(n.children){ for (let i=0; i<n.children.length; i++) if(addNode(n.children[i], n.children, i)) return true; }
-                    return false;
+                    if(n.children){ for (let i=0; i<n.children.length; i++) if(addNode(n.children[i], n.children, i)) return true; } return false;
                 };
                 let found = false; for(let i=0; i<mapData.length; i++) { if(addNode(mapData[i], null, i)) { found = true; break; } }
             });
@@ -886,30 +923,34 @@
     window.toggleBold = () => { pushUndo(); const btn = document.getElementById("boldBtn"); const isBold = !btn.classList.contains("active"); if(isBold) btn.classList.add("active"); else btn.classList.remove("active"); const a = n => { if(selectedNodes.has(n.id)) n.fontWeight = isBold ? "bold" : "normal"; if(n.children) n.children.forEach(a); }; mapData.forEach(a); render(); autoSaveLocal(); };
     window.updateNodes = (t, v) => { pushUndo(); const a = n => { if(selectedNodes.has(n.id)){ if(t==='bg') n.color = v; if(t==='text') n.textColor = v; if(t==='size') n.fontSize = v; if(t==='shape') n.shape = v; } if(n.children) n.children.forEach(a); }; mapData.forEach(a); render(); autoSaveLocal(); };
     
-    // 排列與防撞
+    // 自動排列不縮放畫面
     window.autoArrange = () => { 
-        pushUndo(); let currentY = 0;
+        pushUndo(); 
+        let currentY = 0;
         mapData.forEach((r) => {
-            const reset = n => { n.offsetX = 0; n.offsetY = 0; if(n.children) n.children.forEach(reset); }; reset(r);
+            const reset = n => { n.offsetX = 0; n.offsetY = 0; if(n.children) n.children.forEach(reset); };
+            reset(r);
             let tempRoot = d3.hierarchy(r, d => d._collapsed ? null : d.children);
             tempRoot.each(d => computeNodeSize(d)); tree(tempRoot); applyDynamicSpacing(tempRoot);
-            let minX = 0, maxX = 0; tempRoot.each(d => { if (d.x < minX) minX = d.x; if (d.x > maxX) maxX = d.x; });
-            r.offsetX = 0; r.offsetY = currentY - minX; currentY += (maxX - minX) + 120; 
+            let minX = 0, maxX = 0;
+            tempRoot.each(d => { if (d.x < minX) minX = d.x; if (d.x > maxX) maxX = d.x; });
+            r.offsetX = 0; r.offsetY = currentY - minX; 
+            currentY += (maxX - minX) + 120; 
         });
         render(); autoSaveLocal();
     };
     
+    // 適應畫面
     window.fitToScreen = () => {
         const bbox = gAll.node().getBBox();
         if(bbox.width === 0 || bbox.height === 0) return;
-        const padding = 120;
+        const padding = 100;
         const scale = Math.min((window.innerWidth - padding) / bbox.width, (window.innerHeight - padding) / bbox.height);
         const tx = window.innerWidth / 2 - (bbox.x + bbox.width / 2) * scale;
         const ty = window.innerHeight / 2 - (bbox.y + bbox.height / 2) * scale;
         svg.transition().duration(750).call(zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
     };
-    
-    window.recenter = () => svg.transition().duration(500).call(zoomBehavior.transform, d3.zoomIdentity.translate(window.innerWidth/2, window.innerHeight/2));
+
     window.deleteSelected = () => { pushUndo(); selectedNodes.forEach(id => removeNode(mapData, id)); selectedNodes.clear(); if(mapData.length > 0) selectedNodes.add(mapData[0].id); render(); updateUI(); autoSaveLocal(); };
 
     window.applyGenerativeDesign = () => {
@@ -942,6 +983,7 @@
     }
     function updateHtmlElements() { memos.forEach(m => { const el = document.getElementById(m.id); if(el){ el.style.left = (m.x*currentZoom.k+currentZoom.x)+"px"; el.style.top = (m.y*currentZoom.k+currentZoom.y)+"px"; el.style.transform = `scale(${currentZoom.k})`; el.style.transformOrigin = "top left"; } }); }
 
+    // 儲存與歷史
     window.saveData = () => {
         const hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]");
         const centerName = mapData.length > 0 ? (mapData[0].name || "無題") : "無題";
@@ -949,7 +991,10 @@
         hist.unshift({ displayName: saveName, mapData: JSON.parse(JSON.stringify(mapData)), memos: JSON.parse(JSON.stringify(memos)) });
         localStorage.setItem("mindmap_pro", JSON.stringify(hist.slice(0, 20))); alert(`已儲存：${saveName}`); updateHistoryPanel();
     };
-    window.toggleHistory = () => { const p = document.getElementById("history-panel"); p.style.display = p.style.display === "none" ? "flex" : "none"; updateHistoryPanel(); };
+    window.toggleHistory = () => { 
+        const p = document.getElementById("history-panel"); 
+        if (p.style.display === "none") { updateHistoryPanel(); p.style.display = "flex"; } else { p.style.display = "none"; }
+    };
     function updateHistoryPanel() { 
         const p = document.getElementById("history-panel"), hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]"); 
         p.innerHTML = hist.length ? hist.map((h, i) => `
