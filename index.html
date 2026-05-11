@@ -2,11 +2,11 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>Ultimate MindMap - Expert Edition</title>
+    <title>Ultimate MindMap - Master Edition</title>
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <style>
         /* 引入所有風格字體：包含真正的像素字體、手寫字體與現代字體 */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;900&family=Press+Start+2P&family=Caveat:wght@600&family=VT323&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+TC:wght@600;900&family=Press+Start+2P&family=Caveat:wght@600&display=swap');
 
         :root {
             --primary: #2563eb;
@@ -38,7 +38,7 @@
         .collapsible.collapsed .section-header::after { transform: rotate(-90deg); }
         .section-content-inner { padding-top: 8px; display: flex; flex-direction: column; gap: 8px; width: 100%; }
 
-        #history-panel { position: absolute; top: 70px; left: 15px; display: none; flex-direction: column; max-height: 350px; overflow-y: auto; min-width: 260px; }
+        #history-panel { position: absolute; top: 70px; left: 15px; display: none; flex-direction: column; max-height: 300px; overflow-y: auto; min-width: 200px; }
         #bg-panel { position: absolute; bottom: 15px; right: 15px; display: flex; gap: 15px; }
 
         button, select, input { cursor: pointer; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: white; font-size: 13px; font-weight: 600; color: #333; transition: 0.2s; }
@@ -46,19 +46,17 @@
         button:hover { background: #f8fafc; border-color: var(--primary); }
         .btn-primary { background: var(--primary); color: white; border: none; }
         .btn-primary:hover { background: #1d4ed8; }
-        .btn-action { color:#059669; border-color:#a7f3d0; background:#ecfdf5; }
-        .btn-action:hover { background:#d1fae5; }
-        .btn-refresh { background:#fef3c7; color:#d97706; border-color:#fde68a; }
-        .btn-refresh:hover { background:#fde68a; }
+        
+        /* 匯出選單特化樣式 */
+        .btn-export { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+        .btn-export:hover { background: #d1fae5; }
 
         .palette { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
         .color-dot { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: 0.2s; }
         .color-dot:hover { transform: scale(1.2); }
 
-        .history-item-container { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding: 4px 0; }
-        .history-item-container:hover { background: #eff6ff; }
-        .history-item { flex-grow: 1; border: none; text-align: left; padding: 6px; background: none; font-size: 12px; cursor: pointer; color: #333; }
-        .history-item:hover { color: var(--primary); }
+        .history-item { padding: 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 12px; width: 100%; text-align: left; background: none; transition: 0.2s; }
+        .history-item:hover { background: #eff6ff; color: var(--primary); }
 
         .zen-btn { position: fixed; bottom: 15px; left: 15px; z-index: 1001; opacity: 0.3; transition: 0.3s; }
         .zen-btn:hover { opacity: 1; }
@@ -69,15 +67,11 @@
         #canvas-wrapper:active { cursor: grabbing; }
         
         .link { fill: none; stroke: #cbd5e1; stroke-width: 3px; }
-        .node rect { cursor: pointer; transition: filter 0.3s; }
+        .node rect { cursor: pointer; transition: rx 0.2s, filter 0.3s; }
         .node text { pointer-events: none; user-select: none; font-family: 'Inter', sans-serif; transition: font-family 0.3s; }
         
         .selection-box { fill: rgba(37, 99, 235, 0.15); stroke: var(--primary); stroke-dasharray: 4px; stroke-width: 1px; pointer-events: none; }
         .floating-input { position: absolute; border: 3px solid var(--primary); border-radius: 8px; text-align: center; outline: none; z-index: 9999; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-
-        .quick-add-btn { fill: #2563eb; cursor: pointer; transition: 0.2s; }
-        .quick-add-btn:hover { fill: #1d4ed8; }
-        .quick-add-text { fill: white; font-size: 14px; font-weight: bold; pointer-events: none; }
 
         .html-memo { position: absolute; background: #fef08a; border-radius: 8px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); pointer-events: auto; display: flex; flex-direction: column; border-top: 6px solid #eab308; min-width: 150px; min-height: 100px; resize: both; overflow: auto; }
         .html-memo-drag { height: 16px; cursor: move; margin-bottom: 8px; opacity: 0.5; background: repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0,0,0,0.2) 2px, rgba(0,0,0,0.2) 4px); }
@@ -132,11 +126,10 @@
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增子節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Enter</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增同層節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Tab</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增中心主題</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Shift + Enter</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增便籤 (Memo)</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">滑鼠右鍵</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>新增便籤 (Memo)</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">畫布按右鍵</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>展開 / 折疊</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Space (空白鍵)</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>複製節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + C</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>貼上節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + V</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>快速拷貝 (Duplicate)</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + D</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>復原 (Undo)</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + Z</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>圈選多個節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Cmd/Ctrl + 拖曳</span></div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;"><span>刪除節點</span> <span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: bold; color:#0f172a;">Del / Back</span></div>
@@ -147,15 +140,21 @@
 
 <div id="ui-layer">
     <div id="top-bar" class="panel">
-        <button onclick="saveData()">💾 歷史存檔</button>
-        <button onclick="toggleHistory()">📜 紀錄</button>
+        <button onclick="saveData()">💾 本地存檔</button>
+        <button onclick="toggleHistory()">📜 歷史紀錄</button>
         <button onclick="undo()">↩️ 復原</button>
         
         <div style="width:1px; height:20px; background:#e2e8f0; margin:0 5px;"></div>
         
-        <button onclick="exportImage()" class="btn-action">📸 匯出圖片 (PNG/SVG)</button>
-        <button onclick="exportJSON()" class="btn-action">📤 匯出資料檔</button>
-        <button onclick="document.getElementById('import-file').click()" style="color:#059669;">📥 匯入</button>
+        <select id="exportSelect" onchange="handleExport(this.value)" class="btn-export" style="font-weight:bold;">
+            <option value="">📸 匯出選項...</option>
+            <option value="png">🖼️ 匯出 PNG (去背)</option>
+            <option value="jpg">🖼️ 匯出 JPG (含背景)</option>
+            <option value="svg">📐 匯出 SVG (向量檔)</option>
+            <option value="md">📝 匯出 Markdown 文字大綱</option>
+            <option value="json">📤 匯出 JSON 資料檔</option>
+        </select>
+        <button onclick="document.getElementById('import-file').click()" class="btn-export">📥 匯入</button>
         <input type="file" id="import-file" style="display:none;" accept=".json" onchange="importJSON(event)">
 
         <div style="width:1px; height:20px; background:#e2e8f0; margin:0 5px;"></div>
@@ -163,7 +162,6 @@
         <div style="width:1px; height:20px; background:#e2e8f0; margin:0 5px;"></div>
 
         <button onclick="autoArrange()" class="btn-primary">✨ 重新排列</button>
-        <button onclick="forceRefresh()" class="btn-refresh">🔄 重新整理</button>
         <button onclick="applyGenerativeDesign()" style="color:#7e22ce; background:#f3e8ff;">🎨 隨機配色</button>
         <button onclick="fitToScreen()" style="color:#0284c7;">🔍 適應畫面</button>
 
@@ -188,8 +186,10 @@
             <option value="pixel">像素風</option>
             <option value="3d">立體積木</option>
             <option value="blueprint">工程藍圖</option>
+            <option value="holographic">漸層流光</option>
+            <option value="parchment">羊皮紙卷</option>
         </select>
-
+        
         <button onclick="toggleShortcuts()" style="margin-left:5px; color:#475569;">⌨️ 快捷鍵</button>
     </div>
 
@@ -226,7 +226,7 @@
                         <button id="boldBtn" onclick="toggleBold()" style="width:36px; padding:0; font-weight:900;">B</button>
                     </div>
                     <select id="shapeSelect" onchange="updateNodes('shape', this.value)" style="width:100%;">
-                        <option value="round">圓角矩形</option>
+                        <option value="round">圓角矩形 (預設)</option>
                         <option value="pill">膠囊 (兩側圓弧)</option>
                         <option value="square">直角 (方塊)</option>
                     </select>
@@ -283,6 +283,8 @@
     </div>
 </div>
 
+<canvas id="text-measure-canvas" style="display:none;"></canvas>
+
 <div id="canvas-wrapper">
     <svg id="mindmap-svg" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"></svg>
     <div id="html-overlay" style="position:absolute; top:0; left:0; pointer-events:none; z-index:500;"></div>
@@ -300,9 +302,7 @@
     let currentCanvasBg = '#f1f5f9';
     let searchQuery = ""; 
 
-    function autoSaveLocal() {
-        localStorage.setItem("mindmap_autosave", JSON.stringify({mapData, memos}));
-    }
+    function autoSaveLocal() { localStorage.setItem("mindmap_autosave", JSON.stringify({mapData, memos})); }
     
     window.onload = () => {
         const saved = localStorage.getItem("mindmap_autosave");
@@ -327,7 +327,6 @@
     window.addEventListener('mouseup', () => isDraggingPanel = false);
 
     window.toggleZen = () => document.body.classList.toggle('zen-mode');
-    
     window.toggleShortcuts = () => {
         const modal = document.getElementById("shortcuts-modal");
         modal.style.display = modal.style.display === "flex" ? "none" : "flex";
@@ -341,11 +340,7 @@
         return false;
     }
 
-    function pushUndo() { 
-        undoStack.push(JSON.stringify({mapData, memos})); 
-        if(undoStack.length > 50) undoStack.shift(); 
-        autoSaveLocal(); 
-    }
+    function pushUndo() { undoStack.push(JSON.stringify({mapData, memos})); if(undoStack.length > 50) undoStack.shift(); autoSaveLocal(); }
     window.undo = () => {
         if(undoStack.length > 0) {
             const state = JSON.parse(undoStack.pop()); mapData = state.mapData; memos = state.memos;
@@ -374,6 +369,7 @@
     svg.call(zoomBehavior).on("dblclick.zoom", null).call(zoomBehavior.transform, currentZoom);
     svg.on("contextmenu", (e) => { e.preventDefault(); addMemo(e); });
 
+    // 圈選功能
     let isSelecting = false, startP = [0, 0], initialSelection = new Set();
     svg.on("mousedown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.target.tagName === 'svg') {
@@ -396,21 +392,32 @@
     });
     window.addEventListener("mouseup", () => { if (isSelecting) { isSelecting = false; selectionBox.style("display", "none"); updateUI(); } });
 
-    const tree = d3.tree().nodeSize([85, 260]);
+    // --- 核心防撞與佈局系統 ---
+    const measureCtx = document.getElementById("text-measure-canvas").getContext("2d");
+    const tree = d3.tree().nodeSize([85, 0]); // 寬度在後面動態計算
     let allD3Nodes = [], allD3Links = [];
 
+    // 精確測量文字寬度
     function computeNodeSize(d) {
         const fs = parseInt(d.data.fontSize || 14);
-        let fw = d.data.fontWeight === "bold" ? 1.25 : 1.1; 
-        if(currentStyle === 'pixel') fw = 1.4;
-        d.w = Math.max(100, d.data.name.length * fs * fw + 40); 
+        const isBold = d.data.fontWeight === "bold";
+        let fontFamily = "'Inter', sans-serif";
+        if(currentStyle === 'handdrawn') fontFamily = "'Caveat', cursive";
+        else if(currentStyle === 'pixel') fontFamily = "'Press Start 2P', monospace";
+        else if(currentStyle === 'retro') fontFamily = "'Noto Serif TC', serif";
+        
+        measureCtx.font = `${isBold ? 'bold' : 'normal'} ${fs}px ${fontFamily}`;
+        const textWidth = measureCtx.measureText(d.data.name).width;
+        
+        d.w = Math.max(100, textWidth + 60); // 精準寬度 + 兩側 Padding
         d.h = fs + 24;
     }
 
+    // 動態水平推移防撞
     function applyDynamicSpacing(root) {
         root.eachBefore(d => {
             if(d.parent) {
-                const gap = 80; 
+                const gap = 80; // 子節點與父節點的安全距離
                 d.y = d.parent.y + (d.parent.w / 2) + gap + (d.w / 2);
             } else { d.y = 0; }
         });
@@ -458,6 +465,7 @@
         });
     }
 
+    // 完美從邊緣出發的連線
     function generateLinkPath(d) {
         const s = allD3Nodes.find(n => n.data.id === (d.source.data ? d.source.data.id : d.source.id));
         const t = allD3Nodes.find(n => n.data.id === (d.target.data ? d.target.data.id : d.target.id));
@@ -478,33 +486,31 @@
         return `M${startX},${startY} C${startX + (isRight ? off : -off)},${startY} ${endX - (isRight ? off : -off)},${endY} ${endX},${endY}`;
     }
 
-    // ★ 重構：輕量化座標更新 (解決卡頓)
     function updatePositionsSync() {
-        // 直接對 allD3Nodes 進行數學疊加計算，不重新 build hierarchy
         mapData.forEach(rootData => {
-            const rootNode = allD3Nodes.find(n => n.data.id === rootData.id);
-            if(rootNode) {
-                rootNode.each(d => {
-                    d.vX = d.y + (d.parent ? d.parent.cX : 0) + (d.data.offsetX || 0);
-                    d.vY = d.x + (d.parent ? d.parent.cY : 0) + (d.data.offsetY || 0);
-                    d.cX = (d.parent ? d.parent.cX : 0) + (d.data.offsetX || 0);
-                    d.cY = (d.parent ? d.parent.cY : 0) + (d.data.offsetY || 0);
-                });
-            }
+            const tempRoot = d3.hierarchy(rootData, d => d._collapsed ? null : d.children);
+            const mapping = new Map(allD3Nodes.map(n => [n.data.id, n]));
+            tempRoot.descendants().forEach(d => {
+                const aD = mapping.get(d.data.id);
+                if(aD) {
+                    aD.vX = aD.y + (aD.parent ? aD.parent.cX : 0) + aD.data.offsetX;
+                    aD.vY = aD.x + (aD.parent ? aD.parent.cY : 0) + aD.data.offsetY;
+                    aD.cX = (aD.parent ? aD.parent.cX : 0) + aD.data.offsetX;
+                    aD.cY = (aD.parent ? aD.parent.cY : 0) + aD.data.offsetY;
+                }
+            });
         });
-        
         nodeGroup.selectAll(".node").attr("transform", d => `translate(${d.vX},${d.vY})`);
         linkGroup.selectAll(".link").attr("d", d => generateLinkPath(d));
-        nodeGroup.selectAll(".quick-add-group").attr("transform", d => `translate(${(d.vX >= (d.parent?d.parent.vX:d.vX)) ? d.w/2 + 15 : -d.w/2 - 15}, 0)`);
     }
 
     window.searchNodes = (val) => { searchQuery = val.trim().toLowerCase(); renderSelection(); };
-    window.forceRefresh = () => { render(); }; // 強制重新整理按鈕
 
-    function getTextColor(bgColorHex, defaultColor) {
-        if(!bgColorHex) return defaultColor;
-        const hex = bgColorHex.replace('#', '');
-        if(hex.length !== 6) return defaultColor;
+    function getSafeTextColor(bgColorHex) {
+        if(!bgColorHex) return "#ffffff";
+        let hex = bgColorHex.replace('#', '');
+        if(hex.length === 3) hex = hex.split('').map(c=>c+c).join('');
+        if(hex.length !== 6) return "#ffffff";
         const rgb = parseInt(hex, 16);
         const luma = 0.2126 * ((rgb >> 16) & 0xff) + 0.7152 * ((rgb >> 8) & 0xff) + 0.0722 * ((rgb >> 0) & 0xff);
         return luma < 140 ? "#ffffff" : "#0f172a";
@@ -527,6 +533,7 @@
         if(isPixel) filterUrl = "url(#pixel-shadow)";
         if(is3D) filterUrl = "url(#hard-shadow)";
 
+        // 綁定資料，平滑過渡
         const links = linkGroup.selectAll(".link").data(allD3Links, d => d.target.data.id);
         links.exit().remove();
         links.enter().append("path").attr("class", "link").merge(links)
@@ -564,24 +571,14 @@
         nEnter.append("circle").attr("class", "collapsed-indicator").attr("r", 6).style("display", "none");
         nEnter.append("text").attr("class", "collapsed-text").text("+").attr("text-anchor", "middle").attr("dy", 3).style("display", "none");
 
-        const hoverUI = nEnter.append("g").attr("class", "quick-add-group").style("display", "none");
-        hoverUI.append("circle").attr("class", "quick-add-btn").attr("r", 10)
-               .on("click", (e, d) => {
-                   e.stopPropagation(); pushUndo();
-                   let newNode = { id: "n"+Math.random(), name: "新節點", color: d.data.color, textColor: d.data.textColor, fontSize: "14", fontWeight: "normal", shape: d.data.shape, offsetX: 0, offsetY: 0 };
-                   if(!d.data.children) d.data.children = [];
-                   d.data._collapsed = false; d.data.children.push(newNode);
-                   selectedNodes.clear(); selectedNodes.add(newNode.id); render(); updateUI(); autoSaveLocal();
-               });
-        hoverUI.append("text").attr("class", "quick-add-text").text("+").attr("text-anchor", "middle").attr("dy", 5);
-
         const m = nEnter.merge(nodes);
         m.attr("transform", d => `translate(${d.vX},${d.vY})`);
         
         m.select(".node-bg").attr("width", d => d.w).attr("height", d => d.h).attr("x", d => -d.w/2).attr("y", d => -d.h/2)
             .attr("rx", d => {
-                if(d.data.shape === 'pill' || is3D) return d.h/2;
-                if(d.data.shape === 'square' || isPixel) return 0;
+                const shape = d.data.shape || 'round';
+                if(shape === 'pill' || is3D) return d.h/2;
+                if(shape === 'square' || isPixel) return 0;
                 return 8; 
             })
             .style("fill", d => {
@@ -610,7 +607,7 @@
                 if(isParchment) return "#5c3a21";
                 if(isNeon || isWireframe || isCyberpunk || isBlueprint) return d.data.color;
                 if(isRetro) return "#3f3f46";
-                if(isPixel || is3D || isHolo) return getTextColor(d.data.color, "#ffffff");
+                if(isPixel || is3D || isHolo) return getSafeTextColor(d.data.color);
                 if(d.data.color === '#ffffff') return '#1e293b'; 
                 return d.data.textColor || "#fff";
             })
@@ -638,20 +635,9 @@
                 if (selectedNodes.has(d.data.id)) return "4px";
                 return ((currentStyle!=='normal'&&currentStyle!=='handdrawn'&&currentStyle!=='glass') ? (currentStyle==='pixel'||currentStyle==='3d'?"4px":"2px") : "0px");
             }); 
-            
-        nodeGroup.selectAll(".quick-add-group")
-            .style("display", d => (selectedNodes.size === 1 && selectedNodes.has(d.data.id)) ? "block" : "none")
-            .attr("transform", d => {
-                const isRight = d.vX >= (d.parent ? d.parent.vX : d.vX);
-                return `translate(${isRight ? d.w/2 + 15 : -d.w/2 - 15}, 0)`;
-            });
     }
 
-    function dragEnd() {
-        // 重整佈局定位
-        render(); 
-        autoSaveLocal();
-    }
+    function dragEnd() { render(); autoSaveLocal(); }
     
     function removeNode(nodesArray, id) { 
         for (let i = 0; i < nodesArray.length; i++) {
@@ -677,7 +663,7 @@
             input.style.backgroundColor = '#fef3c7'; input.style.color = '#3f3f46';
         } else {
             input.style.backgroundColor = d.data.color; 
-            input.style.color = getTextColor(d.data.color, d.data.textColor || '#ffffff');
+            input.style.color = getSafeTextColor(d.data.color);
         }
         
         input.style.fontSize = (parseInt(d.data.fontSize)*currentZoom.k)+"px";
@@ -692,7 +678,7 @@
         input.onblur = done; input.onkeydown = e => { e.stopPropagation(); if(e.key === 'Enter') { e.preventDefault(); done(); } };
     }
 
-    // 匯出功能
+    // --- 匯出功能 (PNG / JPG / SVG / MD / JSON) ---
     window.handleExport = (format) => {
         if(!format) return;
         document.getElementById('exportSelect').value = ""; 
@@ -715,47 +701,53 @@
             return;
         }
 
-        const svgNode = document.getElementById("mindmap-svg");
-        const clone = svgNode.cloneNode(true);
-        const bbox = gAll.node().getBBox();
-        const padding = 60;
-        
-        clone.setAttribute("width", bbox.width + padding*2);
-        clone.setAttribute("height", bbox.height + padding*2);
-        const gClone = clone.querySelector("g");
-        gClone.setAttribute("transform", `translate(${-bbox.x + padding}, ${-bbox.y + padding})`);
-        
-        const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        bgRect.setAttribute("width", "100%"); bgRect.setAttribute("height", "100%");
-        bgRect.setAttribute("fill", currentCanvasBg || "#f1f5f9");
-        clone.insertBefore(bgRect, clone.firstChild);
+        try {
+            const svgNode = document.getElementById("mindmap-svg");
+            const clone = svgNode.cloneNode(true);
+            const bbox = gAll.node().getBBox();
+            const padding = 80;
+            
+            clone.setAttribute("width", bbox.width + padding*2);
+            clone.setAttribute("height", bbox.height + padding*2);
+            const gClone = clone.querySelector("g");
+            gClone.setAttribute("transform", `translate(${-bbox.x + padding}, ${-bbox.y + padding})`);
+            
+            const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            bgRect.setAttribute("width", "100%"); bgRect.setAttribute("height", "100%");
+            bgRect.setAttribute("fill", currentCanvasBg || "#f1f5f9");
+            clone.insertBefore(bgRect, clone.firstChild);
 
-        const serializer = new XMLSerializer();
-        let source = serializer.serializeToString(clone);
-        if(!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)){ source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"'); }
-        source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
+            const serializer = new XMLSerializer();
+            let source = serializer.serializeToString(clone);
+            if(!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)){ source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"'); }
+            source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
 
-        if (format === 'svg') {
-            const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
-            const a = document.createElement("a"); a.href = url; a.download = `MindMap_${Date.now()}.svg`; a.click();
-        } else {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement("canvas");
-                canvas.width = (bbox.width + padding*2) * 2; canvas.height = (bbox.height + padding*2) * 2;
-                const ctx = canvas.getContext("2d"); ctx.scale(2, 2);
-                ctx.drawImage(img, 0, 0);
-                
-                if(format === 'png') {
-                    ctx.clearRect(-padding + bbox.x, -padding + bbox.y, canvas.width, canvas.height);
+            if (format === 'svg') {
+                const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
+                const a = document.createElement("a"); a.href = url; a.download = `MindMap_${Date.now()}.svg`; a.click();
+            } else {
+                const img = new Image();
+                const svgBlob = new Blob([source], {type: "image/svg+xml;charset=utf-8"});
+                const url = URL.createObjectURL(svgBlob);
+                img.onload = () => {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = (bbox.width + padding*2) * 2; canvas.height = (bbox.height + padding*2) * 2;
+                    const ctx = canvas.getContext("2d"); ctx.scale(2, 2);
+                    
+                    if (format === 'jpg') {
+                        ctx.fillStyle = currentCanvasBg || "#f1f5f9";
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    }
+                    
                     ctx.drawImage(img, 0, 0);
-                }
-                
-                const pngUrl = canvas.toDataURL(`image/${format==='jpg'?'jpeg':'png'}`, 1.0);
-                const a2 = document.createElement("a"); a2.href = pngUrl; a2.download = `MindMap_${Date.now()}.${format}`; a2.click();
-            };
-            img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(source)));
-        }
+                    URL.revokeObjectURL(url);
+                    
+                    const pngUrl = canvas.toDataURL(`image/${format==='jpg'?'jpeg':'png'}`, 1.0);
+                    const a2 = document.createElement("a"); a2.href = pngUrl; a2.download = `MindMap_${Date.now()}.${format}`; a2.click();
+                };
+                img.src = url;
+            }
+        } catch (e) { alert("圖片匯出失敗，可能含有不支援的特殊字元，請嘗試匯出 SVG 格式。"); }
     };
 
     window.importJSON = (event) => {
@@ -780,10 +772,11 @@
         else if(style === 'retro') { setCanvasBg('#fef3c7'); setPattern('none'); }
         else if(style === 'glass') { setCanvasBg('#e2e8f0'); setPattern('dot'); }
         else if(style === 'blueprint') { setCanvasBg('#1e3a8a'); setPattern('grid'); }
-        else if(style === 'pixel') { setCanvasBg('#e2e8f0'); setPattern('dot'); currentLinkType = 'step'; document.getElementById('linkStyleSelect').value='step'; document.getElementById('shapeSelect').value='square'; updateNodes('shape', 'square');}
-        else if(style === '3d') { setCanvasBg('#f1f5f9'); setPattern('none'); document.getElementById('shapeSelect').value='round'; updateNodes('shape', 'round');}
+        else if(style === 'pixel') { setCanvasBg('#e2e8f0'); setPattern('dot'); currentLinkType = 'step'; document.getElementById('linkStyleSelect').value='step'; }
+        else if(style === '3d') { setCanvasBg('#f1f5f9'); setPattern('none'); }
         else if(style === 'holographic') { setCanvasBg('#0f172a'); setPattern('none'); }
         else if(style === 'parchment') { setCanvasBg('#f4e6ce'); setPattern('none'); }
+        // 移除強制重設 shape，讓使用者在任何風格都能自由選擇直角或膠囊
         render(); autoSaveLocal();
     };
 
@@ -915,7 +908,7 @@
     window.toggleBold = () => { pushUndo(); const btn = document.getElementById("boldBtn"); const isBold = !btn.classList.contains("active"); if(isBold) btn.classList.add("active"); else btn.classList.remove("active"); const a = n => { if(selectedNodes.has(n.id)) n.fontWeight = isBold ? "bold" : "normal"; if(n.children) n.children.forEach(a); }; mapData.forEach(a); render(); autoSaveLocal(); };
     window.updateNodes = (t, v) => { pushUndo(); const a = n => { if(selectedNodes.has(n.id)){ if(t==='bg') n.color = v; if(t==='text') n.textColor = v; if(t==='size') n.fontSize = v; if(t==='shape') n.shape = v; } if(n.children) n.children.forEach(a); }; mapData.forEach(a); render(); autoSaveLocal(); };
     
-    // 重新排列
+    // ★ 重新排列 (防撞處理，無強制縮放)
     window.autoArrange = () => { 
         pushUndo(); 
         let currentY = 0;
@@ -935,6 +928,17 @@
         render(); autoSaveLocal();
     };
     
+    window.fitToScreen = () => {
+        const bbox = gAll.node().getBBox();
+        if(bbox.width === 0 || bbox.height === 0) return;
+        const padding = 100;
+        const scale = Math.min((window.innerWidth - padding) / bbox.width, (window.innerHeight - padding) / bbox.height);
+        const tx = window.innerWidth / 2 - (bbox.x + bbox.width / 2) * scale;
+        const ty = window.innerHeight / 2 - (bbox.y + bbox.height / 2) * scale;
+        svg.transition().duration(750).call(zoomBehavior.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+    };
+    
+    window.recenter = () => svg.transition().duration(500).call(zoomBehavior.transform, d3.zoomIdentity.translate(window.innerWidth/2, window.innerHeight/2));
     window.deleteSelected = () => { pushUndo(); selectedNodes.forEach(id => removeNode(mapData, id)); selectedNodes.clear(); if(mapData.length > 0) selectedNodes.add(mapData[0].id); render(); updateUI(); autoSaveLocal(); };
 
     window.applyGenerativeDesign = () => {
@@ -975,7 +979,6 @@
     }
     function updateHtmlElements() { memos.forEach(m => { const el = document.getElementById(m.id); if(el){ el.style.left = (m.x*currentZoom.k+currentZoom.x)+"px"; el.style.top = (m.y*currentZoom.k+currentZoom.y)+"px"; el.style.transform = `scale(${currentZoom.k})`; el.style.transformOrigin = "top left"; } }); }
 
-    // --- 歷史紀錄功能 (包含命名與刪除) ---
     window.saveData = () => {
         const hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]");
         const centerName = mapData.length > 0 ? (mapData[0].name || "無題") : "無題";
@@ -987,8 +990,8 @@
     function updateHistoryPanel() { 
         const p = document.getElementById("history-panel"), hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]"); 
         p.innerHTML = hist.length ? hist.map((h, i) => `
-            <div class="history-item-container">
-                <button class="history-item" onclick="restore(${i})">🕒 ${h.displayName}</button>
+            <div class="history-item-container" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f1f5f9; padding:4px 0;">
+                <button class="history-item" onclick="restore(${i})" style="flex-grow:1; border:none; text-align:left; padding:6px; background:none; font-size:12px; cursor:pointer; color:#333;">🕒 ${h.displayName}</button>
                 <div style="display:flex; gap:4px; padding-right:6px;">
                     <button onclick="renameHistory(${i})" style="padding:4px; font-size:10px; border:none; background:transparent;" title="重新命名">✏️</button>
                     <button onclick="deleteHistory(${i})" style="padding:4px; font-size:10px; border:none; background:transparent;" title="刪除">🗑️</button>
@@ -1009,7 +1012,7 @@
     };
 
     window.deleteHistory = (index) => {
-        if(confirm("確定要刪除這筆歷史紀錄嗎？此動作無法復原。")) {
+        if(confirm("確定要刪除這筆歷史紀錄嗎？")) {
             let hist = JSON.parse(localStorage.getItem("mindmap_pro") || "[]");
             hist.splice(index, 1);
             localStorage.setItem("mindmap_pro", JSON.stringify(hist));
@@ -1019,6 +1022,7 @@
 
     window.restore = i => { const hist = JSON.parse(localStorage.getItem("mindmap_pro")); mapData = hist[i].mapData; memos = hist[i].memos || []; selectedNodes.clear(); if(mapData.length) selectedNodes.add(mapData[0].id); render(); renderMemos(); document.getElementById("history-panel").style.display = "none"; autoSaveLocal(); };
 
+    setCanvasBg('#f1f5f9'); setPattern('grid'); render(); renderMemos(); updateUI();
 </script>
 </body>
 </html>
